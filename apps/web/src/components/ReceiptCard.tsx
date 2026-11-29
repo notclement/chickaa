@@ -1,0 +1,149 @@
+import type { Expense } from "@chickaa/contracts";
+import { useRef, useState } from "react";
+import { api, errorMessage } from "../api/client.ts";
+import { useMe } from "../auth/AuthContext.tsx";
+import { compressReceipt } from "../lib/compressImage.ts";
+import { isSupporter } from "../lib/supporter.ts";
+import { Button, Card, FormError } from "../ui/index.tsx";
+import { SupporterLock } from "./SupporterLock.tsx";
+
+/**
+ * Receipt photo on an expense (a Supporter extra). Everyone in the trip can see it; whoever can
+ * edit the expense can add, replace or remove it, if they're a Supporter. Photos are shrunk on
+ * the phone (~200 KB) before upload.
+ */
+export function ReceiptCard({
+  e,
+  canChange,
+  onChange,
+}: {
+  e: Expense;
+  canChange: boolean;
+  onChange: (e: Expense) => void;
+}) {
+  const me = useMe();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string>();
+  const src = e.receiptVersion
+    ? `/api/v1/expenses/${e.id}/receipt?v=${e.receiptVersion}`
+    : null;
+  const supporter = isSupporter(me);
+
+  if (!src && !canChange) return null;
+
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      const small = await compressReceipt(file);
+      onChange(
+        await api<Expense>(`/expenses/${e.id}/receipt`, {
+          method: "PUT",
+          body: small,
+          headers: { "Content-Type": small.type },
+        }),
+      );
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = "";
+    }
+  };
+  const remove = async () => {
+    if (!window.confirm("Remove the receipt photo?")) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      onChange(
+        await api<Expense>(`/expenses/${e.id}/receipt`, { method: "DELETE" }),
+      );
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div data-testid="receipt-card">
+      <Card>
+        <h2 className="font-bold">🧾 Receipt</h2>
+        {src && (
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="mt-3 block w-full overflow-hidden rounded-2xl ring-1 ring-ink-900/10"
+          >
+            <img
+              src={src}
+              alt={`Receipt for ${e.description}`}
+              className="max-h-72 w-full object-cover"
+              loading="lazy"
+              data-testid="receipt-thumb"
+            />
+          </button>
+        )}
+        {canChange &&
+          (supporter ? (
+            <div className={`grid gap-2 ${src ? "mt-3 grid-cols-2" : "mt-2"}`}>
+              <Button
+                variant="secondary"
+                loading={busy}
+                needsNetwork
+                onClick={() => input.current?.click()}
+              >
+                {src ? "Replace photo" : "📷 Add receipt photo"}
+              </Button>
+              {src && (
+                <Button
+                  variant="ghost"
+                  disabled={busy}
+                  needsNetwork
+                  onClick={() => void remove()}
+                >
+                  Remove
+                </Button>
+              )}
+              <input
+                ref={input}
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                aria-label="Choose a receipt photo"
+                onChange={(ev) => void pick(ev.target.files?.[0])}
+              />
+            </div>
+          ) : (
+            !src && <SupporterLock what="Receipt photos" className="mt-2" />
+          ))}
+        <FormError message={error} />
+        {open && src && (
+          <div
+            role="dialog"
+            aria-label="Receipt photo"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/90 p-3"
+            onClick={() => setOpen(false)}
+          >
+            <img
+              src={src}
+              alt={`Receipt for ${e.description}`}
+              className="max-h-full max-w-full rounded-xl"
+            />
+            <button
+              type="button"
+              className="absolute right-3 rounded-full bg-white/90 px-4 py-2 font-bold"
+              style={{ top: "max(env(safe-area-inset-top), 1rem)" }}
+              onClick={() => setOpen(false)}
+            >
+              Close
+            </button>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}

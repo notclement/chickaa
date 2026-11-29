@@ -7,7 +7,7 @@ import { SupporterBadge, supporterUntilText } from '../components/SupporterBadge
 import { SupporterPerks } from '../components/SupporterPerks.tsx';
 import { Button, ButtonLink, Card, ErrorState, Loading, ScreenTitle } from '../ui/index.tsx';
 
-/** "Invite a friend": a personal link; each friend who signs up gives you both a month as Supporter. */
+/** "Invite a friend": a personal link; each friend who joins and adds a first expense in a shared trip gives you both a month as Supporter. */
 export function InviteFriendScreen() {
   const me = useMe();
   const { data, error, loading, reload } = useApi(() => api<ReferralResponse>('/auth/me/referral'), []);
@@ -16,7 +16,7 @@ export function InviteFriendScreen() {
   if (error) return <ErrorState message={errorMessage(error)} onRetry={reload} />;
   if (loading && !data) return <Loading />;
   const url = `${location.origin}/r/${data!.code}`;
-  const text = 'Split trip costs with me on ChickAA 🐣 Sign up with my link and we both get a month as Supporter:';
+  const text = 'Split trip costs with me on ChickAA 🐣 Sign up with my link and we both get a month as Supporter once you add your first expense:';
   const enc = encodeURIComponent;
   const canShare = typeof navigator.share === 'function';
 
@@ -46,7 +46,7 @@ export function InviteFriendScreen() {
         </div>
         <h2 className="mt-2 text-lg font-extrabold">You both get a month as Supporter</h2>
         <p className="mt-1 text-sm text-ink-700">
-          Send your link to a friend. When they create an account with it, you each get <b>1 month as 💛 Supporter</b>. Invite more friends to stack more months.
+          Send your link to a friend. Once they’ve signed up with it and added their first expense in a trip with someone, you each get <b>1 month as 💛 Supporter</b>. Invite more friends to stack more months.
         </p>
         <output data-testid="referral-url" className="mt-4 block select-all break-all rounded-2xl bg-cream px-4 py-3 text-sm font-medium ring-1 ring-ink-900/10">
           {url}
@@ -74,6 +74,12 @@ export function InviteFriendScreen() {
           <span className="text-sm text-ink-700">Friends who joined with your link</span>
           <b className="text-lg tabular-nums" data-testid="referral-count">
             {data!.invited}
+          </b>
+        </div>
+        <div className="mt-1 flex items-center justify-between gap-2">
+          <span className="text-sm text-ink-700">Months earned (after their first expense)</span>
+          <b className="text-lg tabular-nums" data-testid="referral-months">
+            {data!.months}
           </b>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-700">

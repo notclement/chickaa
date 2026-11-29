@@ -9,6 +9,7 @@ import { currencyLabel, formatDateRange } from '../lib/format.ts';
 import { money, todayLocal } from '../lib/money.ts';
 import { tripTag } from '@chickaa/core';
 import { TripTagChip } from '../components/TripTagChip.tsx';
+import { isSupporter } from '../lib/supporter.ts';
 import { useTrip } from '../lib/useTrip.ts';
 import { Avatar, Badge, ButtonLink, Card, ErrorState, Loading, ScreenTitle } from '../ui/index.tsx';
 
@@ -125,6 +126,27 @@ export function TripScreen() {
       )}
 
       {settle.data && (balances.data?.expenseCount ?? 0) > 0 && <WhoOwesWho tripId={trip.id} data={settle.data} me={me.id} nameOf={nameOf} />}
+
+      {(balances.data?.expenseCount ?? 0) > 0 && (
+        <section className="grid grid-cols-2 gap-2" data-testid="trip-extras">
+          {[
+            { to: `/trips/${trip.id}/recap`, icon: '📊', label: 'Trip recap' },
+            { to: `/trips/${trip.id}/export`, icon: '📄', label: 'Export · PDF / CSV' },
+          ].map((x) => (
+            <Link key={x.to} to={x.to} className="flex items-center gap-2 rounded-3xl bg-white p-4 text-sm font-semibold shadow-sm ring-1 ring-ink-900/5">
+              <span aria-hidden className="text-lg">
+                {x.icon}
+              </span>
+              <span className="flex-1">{x.label}</span>
+              {!isSupporter(me) && (
+                <span className="text-xs" title="Supporter extra" aria-label="Supporter extra">
+                  💛
+                </span>
+              )}
+            </Link>
+          ))}
+        </section>
+      )}
 
       <Card>
         <div className="flex items-center justify-between">

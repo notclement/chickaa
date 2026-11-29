@@ -18,7 +18,14 @@ export function ExpenseRow({ e, me, nameOf }: { e: Expense; me: string; nameOf: 
         <span className="sr-only">{CATEGORY[e.category].label}</span>
       </div>
       <div className="min-w-0 flex-1">
-        <div className="truncate font-semibold">{e.description}</div>
+        <div className="truncate font-semibold">
+          {e.description}
+          {e.receiptVersion != null && (
+            <span className="ml-1 text-sm" title="Has a receipt photo" aria-label="has a receipt photo">
+              🧾
+            </span>
+          )}
+        </div>
         <div className="truncate text-sm text-ink-500">
           {payers} paid {money(e.amount, e.currency)}
         </div>

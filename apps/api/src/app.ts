@@ -1,9 +1,10 @@
-import { ACCOUNT_DISABLED_MESSAGE } from '@chickaa/contracts';
+import { ACCOUNT_DISABLED_MESSAGE, RECEIPT_MAX_BYTES } from '@chickaa/contracts';
 import type { HealthResponse } from '@chickaa/contracts';
 import type { Db } from '@chickaa/db';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { compress } from 'hono/compress';
+import { etag } from 'hono/etag';
 import { loadSession } from './auth/session.ts';
 import type { Config } from './config.ts';
 import { errorResponse, HttpError } from './lib/http.ts';
@@ -47,15 +48,16 @@ export function createApp({ config, db, pingDb, fx = frankfurter() }: AppDeps) {
   api.use('*', csrfGuard(config.publicOrigin));
   // Big JSON (e.g. 300 expenses ≈ 300 KB) shrinks ~10× on the wire (test report O6).
   api.use('*', compress({ threshold: 2048 }));
-  // No legitimate request is bigger than this (photos are ≤ 24 KB, checked again in their route).
-  api.use(
-    '*',
-    bodyLimit({
-      maxSize: 64 * 1024,
-      // Close the connection: the unread body would otherwise corrupt the next request on it (B6).
-      onError: (c) => c.json({ error: { code: 'TOO_LARGE', message: 'Request too large' } }, 413, { Connection: 'close' }),
-    }),
-  );
+  // Unchanged GET responses come back as an empty "304 Not Modified" when the phone sends the
+  // tag of the copy it already has (it keeps its own per-user copy; nothing goes in the HTTP
+  // cache). Registered after compress so the tag is of the uncompressed body.
+  api.use('*', etag());
+  // No legitimate request is bigger than this (profile photos ≤ 24 KB); receipt photos (≤ 300 KB)
+  // get their own, larger limit. Sizes are checked again in the routes.
+  const tooLarge = (c: Context) => c.json({ error: { code: 'TOO_LARGE', message: 'Request too large' } }, 413, { Connection: 'close' });
+  const smallBodies = bodyLimit({ maxSize: 64 * 1024, onError: tooLarge }); // close: an unread body corrupts the next request (B6)
+  const receiptBodies = bodyLimit({ maxSize: RECEIPT_MAX_BYTES + 1024, onError: tooLarge });
+  api.use('*', (c, next) => (c.req.method === 'PUT' && /^\/api\/v1\/expenses\/[^/]+\/receipt$/.test(c.req.path) ? receiptBodies : smallBodies)(c, next));
 
   /** Keep-alive target for uptime pingers: never touches the database, so Neon can still sleep. */
   api.get('/ping', (c) => c.text('pong'));

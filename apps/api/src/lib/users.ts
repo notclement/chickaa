@@ -1,6 +1,6 @@
 import type { User } from '@chickaa/contracts';
 import { schema, type Db } from '@chickaa/db';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { isUniqueViolation } from './http.ts';
 import { randomInt } from 'node:crypto';
 
@@ -58,4 +58,30 @@ export async function ensureReferralCode(db: Db, userId: string): Promise<string
     }
   }
   throw new Error('Could not create a referral code');
+}
+
+/**
+ * Invite a friend: gives the new person and whoever invited them a month as Supporter, once,
+ * when the new person adds their first expense in a trip with at least one other member.
+ * Call inside the expense-create transaction. Months stack from whichever is later, now or the
+ * current end; the inviter's stop at REFERRAL_CAP_MONTHS ahead; lifetime supporters are untouched.
+ */
+export async function grantReferralReward(tx: Db, userId: string, tripMemberCount: number): Promise<void> {
+  if (tripMemberCount < 2) return;
+  const { users } = schema;
+  const [claimed] = await tx
+    .update(users)
+    .set({ referralRewardedAt: sql`now()` })
+    .where(and(eq(users.id, userId), isNotNull(users.referredBy), isNull(users.referralRewardedAt)))
+    .returning({ referredBy: users.referredBy });
+  if (!claimed?.referredBy) return;
+  const plusMonth = (cap: boolean) =>
+    cap
+      ? sql`least(greatest(coalesce(${users.supporterUntil}, now()), now()) + interval '1 month', now() + ${sql.raw(`interval '${REFERRAL_CAP_MONTHS} months'`)})`
+      : sql`greatest(coalesce(${users.supporterUntil}, now()), now()) + interval '1 month'`;
+  await tx.update(users).set({ supporterUntil: plusMonth(false) }).where(and(eq(users.id, userId), eq(users.supporterLifetime, false)));
+  await tx
+    .update(users)
+    .set({ supporterUntil: plusMonth(true) })
+    .where(and(eq(users.id, claimed.referredBy), eq(users.supporterLifetime, false)));
 }

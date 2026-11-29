@@ -36,6 +36,10 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
     throw new ApiRequestError(0, 'OFFLINE', 'You’re offline. Changes need a connection.');
   }
   const cacheable = method === 'GET' && isCacheable(path);
+  // If we already have a copy, ask "has it changed?": an unchanged reply is an empty 304, which
+  // saves the server rebuilding big lists and the phone downloading them again (run 3, O4).
+  const saved = cacheable ? await cacheGet<T>(path) : null;
+  if (saved?.etag) headers.set('If-None-Match', saved.etag);
 
   const done = serverStatus.track();
   let res: Response;
@@ -45,16 +49,15 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
       method,
       headers,
       credentials: 'same-origin',
+      // Our own per-user copy does the caching (wiped on logout); never the shared HTTP cache.
+      cache: 'no-store',
       body: json !== undefined ? JSON.stringify(json) : rest.body,
     });
   } catch {
     // Offline (or server unreachable): show the last copy we saved, if any (read-only).
-    if (cacheable) {
-      const hit = await cacheGet<T>(path);
-      if (hit) {
-        staleness.servedFromCache(hit.savedAt);
-        return hit.data;
-      }
+    if (saved) {
+      staleness.servedFromCache(saved.savedAt);
+      return saved.data;
     }
     throw new ApiRequestError(
       0,
@@ -65,6 +68,10 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
     done();
   }
 
+  if (res.status === 304 && saved) {
+    void cachePut(path, saved.data, saved.etag); // still current: refresh its "last updated" time
+    return saved.data;
+  }
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as ApiError | null;
     const details = body?.error.details as { fields?: Record<string, string> } | undefined;
@@ -77,7 +84,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
     );
   }
   const data = (await res.json()) as T;
-  if (cacheable) void cachePut(path, data);
+  if (cacheable) void cachePut(path, data, res.headers.get('ETag'));
   return data;
 }
 

@@ -581,10 +581,20 @@ Each phase ends with something runnable and deployed to a staging URL.
 - `POST /trips` (non-admin) takes `pg_advisory_xact_lock(hashtext('new-trip:'+userId))`, then counts the user's trips (deleted included) created after `greatest(now() − 24 h, trips_blocked_until)` via index `trips_created_by_idx`. ≥ 5 in the last 10 minutes (`TRIP_BURST`) or ≥ 20 in 24 h (`TRIP_DAILY`) → `trips_blocked_until = now() + 24 h`, `trips_blocked_reason`, committed, then `429 TRIPS_PAUSED` with `details.until`. While paused, `POST /trips` returns the same error; nothing else is affected.
 - `POST /admin/users/:id/unblock-trips` sets `trips_blocked_until = now()` (lifted; counting restarts). Migration `0011_trip_flood_guard`.
 
+## 12f. Supporter extras, referrals, conditional GETs, FX precision (v1.10.0)
+
+- **Recap and export** are built in the browser from data the trip screen already loads (`lib/tripStats.ts`): no new endpoints. CSV has a BOM (Excel + CJK), CRLF, quoting and a `'` prefix against formula injection; files go through `navigator.share({files})` when available, else a download. The PDF is the page's own print layout (`print:` styles hide the app chrome) and the browser's Save as PDF. Gated in the UI by `isSupporter`; the data is the user's own.
+- **Receipts:** table `expense_receipts` (one per expense, bytea ≤ 300 KB, JPEG/WebP checked by magic bytes) and `expenses.receipt_version` (cache-busting URL, bumps `updated_at`, not `version`). `PUT/DELETE /expenses/:id/receipt` (editor of the expense; PUT also needs an active Supporter; 60/h), `GET` for anyone who can view the expense (immutable private cache). Its own 300 KB body limit; everything else stays at 64 KB. Admin hard delete removes them. Migration `0013_receipts`.
+- **Early access:** `EARLY_ACCESS` in `lib/supporter.ts` (feature → date it opens to everyone); `canUseFeature`. Empty until the next feature.
+- **Invite a friend:** sign-up only records `referred_by`; `grantReferralReward` runs in the expense-create transaction and gives both months once (`referral_rewarded_at`), when the creator was referred and the trip has ≥ 2 members. Migration `0012` back-fills `referral_rewarded_at` for people rewarded under the old rule.
+- **Conditional GETs:** Hono `etag()` on the API (SHA-1 of the body); `GET /trips/:id/expenses` uses a cheap version tag (count, Σversion, max(updated_at) of all the trip's expenses) checked before loading anything. The web client stores the tag with its per-user IndexedDB copy, sends `If-None-Match`, and serves the copy on 304. Responses stay `no-store` (nothing in the HTTP cache).
+- **FX precision:** if Frankfurter's rate has < 5 significant digits, the reverse rate for the same day is fetched; if it's more precise, its exact inverse is used (`invertLiteral`).
+
 ## 13. Known limitations
 
 - **Free hosting sleeps** after 15 idle minutes (Render free). The app wakes it on open and shows "Waking up the server…"; the cron pinger keeps it awake.
-- **Frankfurter rounding:** for the most recent day, `v2/rate/{from}/{to}?date=` occasionally returns a rounded value (e.g. JPY→SGD 0.0081 vs 0.0080997 from `/latest`). Effect is under 1 cent per expense; left as is. Possible tweak: use `/latest` when the requested date is today or yesterday.
+- **Exchange-rate precision:** Frankfurter publishes about 5 significant digits (as the central banks do), so a rate is good to roughly ±0.005%; cut-short values are repaired from the reverse rate (v1.10).
+- **Receipt storage:** photos live in the database (~200 KB each); the free 0.5 GB holds roughly 2,000. Move them to object storage (e.g. Cloudflare R2) if that's ever close.
 - **iOS:** the installed app and Safari keep separate logins and storage; invite links open in Safari. There's no background sync.
 - **Offline is read-only** by decision (D2). A trip never opened or prefetched on the device can't be viewed offline.
 - **Exact settlement** is proven minimal for up to 20 people with a non-zero balance; larger groups get a labelled heuristic.

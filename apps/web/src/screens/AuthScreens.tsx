@@ -161,7 +161,7 @@ export function RegisterScreen() {
         <p className="mt-1 text-sm text-ink-700">No email or phone number needed.</p>
         {referralCode && (
           <p className="mt-3 rounded-2xl bg-sun-300/40 px-3 py-2 text-sm font-medium" data-testid="referral-banner">
-            🎁 A friend invited you. You’ll both get <b>1 month as 💛 Supporter</b> when you sign up.
+            🎁 A friend invited you. You’ll both get <b>1 month as 💛 Supporter</b> once you add your first expense in a trip together.
           </p>
         )}
         <form onSubmit={submit} className="mt-4 space-y-4" noValidate>

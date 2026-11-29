@@ -49,15 +49,17 @@ export function setCacheUser(uid: string | null): void {
 export interface Cached<T> {
   data: T;
   savedAt: number;
+  /** The server's version tag for this copy, sent back as If-None-Match. */
+  etag?: string;
 }
 
-export async function cachePut(path: string, data: unknown): Promise<void> {
+export async function cachePut(path: string, data: unknown, etag?: string | null): Promise<void> {
   const db = await dbPromise;
   if (!db) return;
   await new Promise<void>((resolve) => {
     try {
       const tx = db.transaction(STORE, 'readwrite');
-      tx.objectStore(STORE).put({ path, data, savedAt: Date.now() });
+      tx.objectStore(STORE).put({ path, data, savedAt: Date.now(), ...(etag && { etag }) });
       tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
     } catch {
       resolve();

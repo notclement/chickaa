@@ -20,7 +20,7 @@ import { currentUser, endSession, requireAuth, revokeOtherSessions, startSession
 import { body, clientIp, HttpError, isUniqueViolation } from '../lib/http.ts';
 import { rateLimit, rateLimitHit, rateLimitPeek, resetRateLimit } from '../lib/rateLimit.ts';
 import type { Env } from '../lib/types.ts';
-import { ensureReferralCode, newReferralCode, publicUser, REFERRAL_CAP_MONTHS } from '../lib/users.ts';
+import { ensureReferralCode, newReferralCode, publicUser } from '../lib/users.ts';
 
 const MIN = 60;
 
@@ -54,7 +54,9 @@ authRoutes.post('/register', async (c) => {
     hashSecret(recovery.normalized),
   ]);
 
-  // "Invite a friend": a valid code gives both people a month as Supporter.
+  // "Invite a friend": a valid code links the two accounts. The months are given once the new
+  // person adds their first expense in a trip with someone else (grantReferralReward), so
+  // made-up sign-ups earn nothing.
   const code = input.referralCode?.toUpperCase();
   const [referrer] = code
     ? await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.referralCode, code)).limit(1)
@@ -72,18 +74,9 @@ authRoutes.post('/register', async (c) => {
           recoveryCodeHash,
           isAdmin,
           referralCode: newReferralCode(),
-          ...(referrer && { referredBy: referrer.id, supporterUntil: sql`now() + interval '1 month'` }),
+          ...(referrer && { referredBy: referrer.id }),
         })
         .returning();
-      if (referrer) {
-        // +1 month from whichever is later, now or their current end; capped, and lifetime is untouched.
-        await tx
-          .update(schema.users)
-          .set({
-            supporterUntil: sql`least(greatest(coalesce(${schema.users.supporterUntil}, now()), now()) + interval '1 month', now() + ${sql.raw(`interval '${REFERRAL_CAP_MONTHS} months'`)})`,
-          })
-          .where(and(eq(schema.users.id, referrer.id), eq(schema.users.supporterLifetime, false)));
-      }
       return u!;
     });
   } catch (err) {
@@ -138,11 +131,11 @@ authRoutes.get('/me/referral', requireAuth, async (c) => {
   const db = c.var.db;
   const me = currentUser(c);
   const code = await ensureReferralCode(db, me.id);
-  const [{ invited }] = (await db
-    .select({ invited: sql<number>`count(*)::int` })
+  const [{ invited, months }] = (await db
+    .select({ invited: sql<number>`count(*)::int`, months: sql<number>`count(${schema.users.referralRewardedAt})::int` })
     .from(schema.users)
-    .where(eq(schema.users.referredBy, me.id))) as [{ invited: number }];
-  const res: ReferralResponse = { code, invited, months: invited };
+    .where(eq(schema.users.referredBy, me.id))) as [{ invited: number; months: number }];
+  const res: ReferralResponse = { code, invited, months };
   return c.json(res);
 });
 

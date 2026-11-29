@@ -1,6 +1,6 @@
 # Features
 
-What ChickAA does as of **v1.9.0**. See [PHASES.md](PHASES.md) for what's next.
+What ChickAA does as of **v1.10.0**. See [PHASES.md](PHASES.md) for what's next.
 
 ## Accounts
 - Sign up with a **display name, user ID and password**. No email or phone number.
@@ -45,9 +45,9 @@ What ChickAA does as of **v1.9.0**. See [PHASES.md](PHASES.md) for what's next.
 - A **trip summary** shows total spent, each person's position before and after, and transfers confirmed.
 
 ## Supporter
-- **💛 Supporter**, for a month at a time or for life. Supporters get: the Supporter badge (now); trip export to PDF/CSV, trip recap charts, receipt photos and early access to new features (coming soon). Everything else stays free with no limits.
+- **💛 Supporter**, for a month at a time or for life. Supporters get: the badge; **trip recap** (by category, person and day, fun facts); **export** to CSV and a printable PDF summary; **receipt photos** on expenses; **early access** to new features. Everything else stays free with no limits.
 - **Become a Supporter:** one-off S$5 by PayNow (QR with your own reference), then message the developer on Telegram; the admin switches on Lifetime.
-- **Invite a friend:** your own link; each friend who signs up with it gives you both 1 month as Supporter (stacks, up to 12 months ahead).
+- **Invite a friend:** your own link; once a friend has signed up with it and added their first expense in a trip with someone, you both get 1 month as Supporter (stacks, up to 12 months ahead).
 
 ## Admin
 - One admin account, the reserved ID `admin`, which can only be created with a private one-time code.

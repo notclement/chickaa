@@ -69,6 +69,8 @@ export const users = pgTable('users', {
   referralCode: text('referral_code').unique(),
   /** Who invited this user (set at sign-up from an invite-a-friend link). */
   referredBy: uuid('referred_by'),
+  /** When the invite-a-friend months were given (after this user's first expense in a group trip). */
+  referralRewardedAt: ts('referral_rewarded_at'),
   /** Disabled by the admin: can sign in and look, but can't change anything. */
   disabledAt: ts('disabled_at'),
   /** Admin's private note on why (never shown to the user). */
@@ -209,6 +211,8 @@ export const expenses = pgTable(
     rateDate: date('rate_date').notNull(),
     baseAmount: money('base_amount').notNull(),
     splitType: splitType('split_type').notNull(),
+    /** Bumped whenever the receipt photo changes (cache-busting); null = no photo. */
+    receiptVersion: integer('receipt_version'),
     expenseDate: date('expense_date').notNull(),
     createdBy: uuid('created_by').notNull().references(() => users.id),
     version: integer('version').notNull().default(1),
@@ -226,6 +230,20 @@ export const expenses = pgTable(
     check('expenses_rate_positive', sql`${t.exchangeRate} > 0`),
   ],
 );
+
+/** One receipt photo per expense (a Supporter extra), shrunk in the browser to ~200 KB. */
+export const expenseReceipts = pgTable('expense_receipts', {
+  expenseId: uuid('expense_id')
+    .primaryKey()
+    .references(() => expenses.id),
+  image: bytea('image').notNull(),
+  type: text('type').notNull(),
+  size: integer('size').notNull(),
+  uploadedBy: uuid('uploaded_by')
+    .notNull()
+    .references(() => users.id),
+  createdAt: createdAt(),
+});
 
 export const expensePayers = pgTable(
   'expense_payers',

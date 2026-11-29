@@ -2,6 +2,7 @@ import {
   CreateExpenseRequest,
   DeleteTripRequest,
   SetTripFxRateRequest,
+  RECEIPT_MAX_BYTES,
   SUPPORT_TELEGRAM,
   UpdateExpenseRequest,
   type BalancesResponse,
@@ -37,10 +38,13 @@ import { currentUser, requireAuth } from '../auth/session.ts';
 import { apiRate } from '../fx/rates.ts';
 import { body, forbidden, HttpError, isUniqueViolation, notFound, uuidParam } from '../lib/http.ts';
 import type { Env } from '../lib/types.ts';
+import { grantReferralReward } from '../lib/users.ts';
+import { rateLimit } from '../lib/rateLimit.ts';
+import { sniffImage } from './avatars.ts';
 import { isRealDate } from '@chickaa/contracts';
 import { membership, viewAccess } from './trips.ts';
 
-const { trips, tripMembers, users, expenses, expensePayers, expenseSplits, expenseRevisions, tripFxRates, settlements } = schema;
+const { trips, tripMembers, users, expenses, expensePayers, expenseSplits, expenseRevisions, expenseReceipts, tripFxRates, settlements } = schema;
 
 type ExpenseRow = typeof expenses.$inferSelect;
 type TripRow = typeof trips.$inferSelect;
@@ -271,7 +275,19 @@ export async function loadExpenses(db: Db, where: { tripId?: string; ids?: strin
     a.userId.localeCompare(b.userId);
   payers.sort(byMember);
   splits.sort(byMember);
-  return rows.map((e) => serialize(e, payers.filter((p) => p.expenseId === e.id), splits.filter((s) => s.expenseId === e.id)));
+  // Group once (O(n)) instead of filtering per expense (O(n²) on big trips).
+  const group = <T extends { expenseId: string }>(list: T[]) => {
+    const m = new Map<string, T[]>();
+    for (const x of list) {
+      const arr = m.get(x.expenseId);
+      if (arr) arr.push(x);
+      else m.set(x.expenseId, [x]);
+    }
+    return m;
+  };
+  const payersOf = group(payers);
+  const splitsOf = group(splits);
+  return rows.map((e) => serialize(e, payersOf.get(e.id) ?? [], splitsOf.get(e.id) ?? []));
 }
 
 function serialize(
@@ -286,6 +302,7 @@ function serialize(
     description: e.description,
     category: isExpenseCategory(e.category) ? e.category : 'other',
     notes: e.notes,
+    receiptVersion: e.receiptVersion,
     expenseDate: e.expenseDate,
     currency: e.originalCurrency,
     amount: e.originalAmount.toString(),
@@ -328,10 +345,29 @@ async function addRevision(tx: Db, expenseId: string, version: number, action: '
 export const tripExpenseRoutes = new Hono<Env>();
 tripExpenseRoutes.use('*', requireAuth);
 
+/**
+ * The trip's expense list. Big trips are the heaviest read, so it carries a cheap version tag
+ * (count, total version and last change of all the trip's expenses, deleted included): when the
+ * phone already has that version it gets "304 Not Modified" without the list being loaded at all
+ * (test report run 3, O4). Any add, edit or delete changes the tag.
+ */
 tripExpenseRoutes.get('/:id/expenses', async (c) => {
   const me = currentUser(c);
   const tripId = uuidParam(c, 'id');
   await viewAccess(c.var.db, tripId, me);
+  const [v] = await c.var.db
+    .select({
+      n: sql<number>`count(*)::int`,
+      versions: sql<string>`coalesce(sum(${expenses.version}), 0)::text`,
+      last: sql<string>`coalesce(floor(extract(epoch from max(${expenses.updatedAt})) * 1000), 0)::text`,
+    })
+    .from(expenses)
+    .where(eq(expenses.tripId, tripId));
+  const tag = `"x${v!.n}.${v!.versions}.${v!.last}"`;
+  if (c.req.header('If-None-Match')?.split(',').some((t) => t.trim().replace(/^W\//, '') === tag)) {
+    return c.body(null, 304, { ETag: tag });
+  }
+  c.header('ETag', tag);
   const res: ExpenseListResponse = { expenses: await loadExpenses(c.var.db, { tripId }) };
   return c.json(res);
 });
@@ -363,7 +399,8 @@ tripExpenseRoutes.post('/:id/expenses', async (c) => {
   try {
     const id = await db.transaction(async (tx) => {
       const t = await lockTrip(tx as unknown as Db, tripId);
-      const computed = compute(t, fields, rate, await memberIds(tx as unknown as Db, tripId), seedFrom(clientId));
+      const members = await memberIds(tx as unknown as Db, tripId);
+      const computed = compute(t, fields, rate, members, seedFrom(clientId));
       await assertDisabledUnaffected(tx as unknown as Db, new Map(), builtNet(computed.built));
       const [row] = await tx
         .insert(expenses)
@@ -388,6 +425,8 @@ tripExpenseRoutes.post('/:id/expenses', async (c) => {
         .returning({ id: expenses.id });
       await writeLines(tx as unknown as Db, row!.id, computed);
       await addRevision(tx as unknown as Db, row!.id, 1, 'create', me.id);
+      // Invite a friend: the first expense in a group trip unlocks both people's month.
+      await grantReferralReward(tx as unknown as Db, me.id, members.length);
       return row!.id;
     });
     const [e] = await loadExpenses(db, { ids: [id] });
@@ -724,4 +763,74 @@ expenseRoutes.get('/:id/revisions', async (c) => {
     })),
   };
   return c.json(res);
+});
+
+// ---------- receipt photos (a Supporter extra) ----------
+
+/**
+ * PUT /expenses/:id/receipt — attach or replace the photo (raw JPEG/WebP body, ≤ RECEIPT_MAX_BYTES;
+ * the browser shrinks it first). Whoever can edit the expense, and only 💛 Supporters, since the
+ * photos are what cost storage. Doesn't touch the money, so it works on finished trips too.
+ */
+expenseRoutes.put('/:id/receipt', async (c) => {
+  const me = currentUser(c);
+  const db = c.var.db;
+  const id = uuidParam(c, 'id');
+  const { expense, role } = await expenseForMember(db, id, me.id);
+  if (expense.deletedAt) throw new HttpError(409, 'DELETED', 'This expense was deleted');
+  if (!canEdit(expense, role, me.id)) throw forbidden('Only whoever added this expense, or the trip owner, can add its receipt');
+  if (!me.supporter.active) throw new HttpError(403, 'SUPPORTER_ONLY', 'Receipt photos are a 💛 Supporter extra.');
+  await rateLimit(db, `receipt:user:${me.id}`, 60, 60 * 60);
+  const declared = Number(c.req.header('content-length') ?? 0);
+  if (declared > RECEIPT_MAX_BYTES) {
+    c.header('Connection', 'close'); // body left unread (B6)
+    throw new HttpError(413, 'TOO_LARGE', 'That photo is too big');
+  }
+  const buf = new Uint8Array(await c.req.arrayBuffer());
+  if (buf.length === 0) throw new HttpError(400, 'VALIDATION', 'No photo received');
+  if (buf.length > RECEIPT_MAX_BYTES) throw new HttpError(413, 'TOO_LARGE', 'That photo is too big');
+  const type = sniffImage(buf);
+  if (!type) throw new HttpError(415, 'UNSUPPORTED', 'Photos must be JPEG or WebP');
+
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(expenseReceipts)
+      .values({ expenseId: id, image: Buffer.from(buf), type, size: buf.length, uploadedBy: me.id })
+      .onConflictDoUpdate({ target: expenseReceipts.expenseId, set: { image: Buffer.from(buf), type, size: buf.length, uploadedBy: me.id, createdAt: new Date() } });
+    // updated_at (not version) changes, so lists refresh without clashing with edits in progress.
+    await tx
+      .update(expenses)
+      .set({ receiptVersion: sql`coalesce(${expenses.receiptVersion}, 0) + 1`, updatedAt: new Date() })
+      .where(eq(expenses.id, id));
+  });
+  const [e] = await loadExpenses(db, { ids: [id], includeDeleted: true });
+  return c.json(e!);
+});
+
+expenseRoutes.delete('/:id/receipt', async (c) => {
+  const me = currentUser(c);
+  const db = c.var.db;
+  const id = uuidParam(c, 'id');
+  const { expense, role } = await expenseForMember(db, id, me.id);
+  if (!canEdit(expense, role, me.id)) throw forbidden('Only whoever added this expense, or the trip owner, can remove its receipt');
+  await db.transaction(async (tx) => {
+    await tx.delete(expenseReceipts).where(eq(expenseReceipts.expenseId, id));
+    await tx.update(expenses).set({ receiptVersion: null, updatedAt: new Date() }).where(eq(expenses.id, id));
+  });
+  const [e] = await loadExpenses(db, { ids: [id], includeDeleted: true });
+  return c.json(e!);
+});
+
+/** GET /expenses/:id/receipt?v=N — anyone who can see the expense. The URL changes with the photo. */
+expenseRoutes.get('/:id/receipt', async (c) => {
+  const db = c.var.db;
+  const id = uuidParam(c, 'id');
+  await expenseForViewer(db, id, currentUser(c));
+  const [r] = await db.select({ image: expenseReceipts.image, type: expenseReceipts.type }).from(expenseReceipts).where(eq(expenseReceipts.expenseId, id));
+  if (!r) throw notFound('No receipt');
+  return c.body(new Uint8Array(r.image), 200, {
+    'Content-Type': r.type,
+    'Cache-Control': 'private, max-age=31536000, immutable',
+    'Content-Disposition': 'inline',
+  });
 });

@@ -1,10 +1,10 @@
 /** What being a 💛 Supporter gives you. Keep in step with docs/FEATURES.md. */
 const PERKS: { emoji: string; title: string; detail: string; soon: boolean }[] = [
   { emoji: '💛', title: 'Supporter badge', detail: 'Shown next to your name.', soon: false },
-  { emoji: '📄', title: 'Export trips', detail: 'Download any trip as a PDF summary or a CSV spreadsheet.', soon: true },
-  { emoji: '📊', title: 'Trip recap', detail: 'Charts of spending by category, person and day, plus fun stats.', soon: true },
-  { emoji: '🧾', title: 'Receipt photos', detail: 'Attach a photo of the receipt to any expense.', soon: true },
-  { emoji: '✨', title: 'Early access', detail: 'Try new features before everyone else.', soon: true },
+  { emoji: '📄', title: 'Export trips', detail: 'Download any trip as a PDF summary or a CSV spreadsheet.', soon: false },
+  { emoji: '📊', title: 'Trip recap', detail: 'Charts of spending by category, person and day, plus fun stats.', soon: false },
+  { emoji: '🧾', title: 'Receipt photos', detail: 'Attach a photo of the receipt to expenses you added.', soon: false },
+  { emoji: '✨', title: 'Early access', detail: 'New features open to you first, before everyone else.', soon: false },
 ];
 
 export function SupporterPerks() {

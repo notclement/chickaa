@@ -1,0 +1,85 @@
+import { expect, test, type Browser } from '@playwright/test';
+import { PASSWORD, tripWithTwo } from './helpers.ts';
+
+/** The admin, signed in on its own phone (created on first use, otherwise logged in). */
+async function adminApi(browser: Browser) {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await page.goto('/login');
+  const call = (method: string, path: string, body?: unknown) =>
+    page.evaluate(
+      async ({ method, path, body }) => {
+        const res = await fetch(`/api/v1${path}`, {
+          method,
+          headers: { 'content-type': 'application/json', 'x-requested-with': 'chickaa' },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        return { status: res.status, body: await res.json().catch(() => null) };
+      },
+      { method, path, body },
+    );
+  const reg = await call('POST', '/auth/register', { username: 'admin', password: PASSWORD, displayName: 'Admin', adminSetupCode: 'e2e-admin-code' });
+  if (reg.status !== 201) await call('POST', '/auth/login', { username: 'admin', password: PASSWORD });
+  return { call, close: () => ctx.close() };
+}
+
+test('Supporter extras: recap, export (CSV + printable PDF) and receipt photos, locked for everyone else', async ({ page, browser }) => {
+  const { alice, bobCtx, tripUrl } = await tripWithTwo(page, browser);
+  const tripPath = new URL(tripUrl).pathname;
+  await alice.getByRole('link', { name: /Add expense/ }).first().click();
+  await alice.getByLabel('Amount').fill('48');
+  await alice.getByLabel('What was it for?').fill('Seafood dinner');
+  await alice.getByRole('button', { name: /^Save/ }).click();
+  await expect(alice.getByTestId('trip-total')).toBeVisible();
+
+  // Not a Supporter yet: the extras show a lock.
+  await alice.getByRole('link', { name: /Trip recap/ }).click();
+  await expect(alice.getByTestId('supporter-lock')).toContainText('Trip recap');
+
+  // The admin makes Alice a Supporter.
+  const admin = await adminApi(browser);
+  const me = await alice.evaluate(async () => (await (await fetch('/api/v1/auth/me')).json()).user);
+  expect((await admin.call('POST', `/admin/users/${me.id}/supporter`, { action: 'month' })).status).toBe(200);
+  await admin.close();
+  await alice.reload();
+
+  // Recap.
+  await expect(alice.getByTestId('recap')).toBeVisible();
+  await expect(alice.getByTestId('recap-spent')).toHaveText('S$48.00');
+  await expect(alice.getByTestId('recap-categories')).toContainText('Food & drinks');
+  await expect(alice.getByTestId('recap-facts')).toContainText('Biggest splurge: Seafood dinner');
+
+  // Export: CSV download and the printable summary.
+  await alice.goto(`${tripPath}/export`);
+  await expect(alice.getByTestId('report')).toContainText('Seafood dinner');
+  const [download] = await Promise.all([alice.waitForEvent('download'), alice.getByRole('button', { name: '📄 Expenses' }).click()]);
+  expect(download.suggestedFilename()).toMatch(/-expenses\.csv$/);
+  const csv = await (await download.createReadStream())!.toArray().then((c) => Buffer.concat(c).toString('utf8'));
+  expect(csv).toContain('Seafood dinner,Food & drinks,48.00,SGD');
+
+  // Receipt photo: made on the phone, shrunk, uploaded, then shown.
+  await alice.goto(tripPath);
+  await alice.getByTestId('expense-row').first().click();
+  const photo = await alice.evaluate(async () => {
+    const c = document.createElement('canvas');
+    c.width = 2400;
+    c.height = 3200;
+    const ctx = c.getContext('2d')!;
+    for (let i = 0; i < 400; i++) {
+      ctx.fillStyle = `hsl(${i * 37}, 60%, ${30 + (i % 50)}%)`;
+      ctx.fillRect((i * 97) % 2400, (i * 53) % 3200, 300, 120);
+    }
+    return c.toDataURL('image/jpeg', 0.95).split(',')[1]!;
+  });
+  await alice.getByLabel('Choose a receipt photo').setInputFiles({ name: 'receipt.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(photo, 'base64') });
+  const thumb = alice.getByTestId('receipt-thumb');
+  await expect(thumb).toBeVisible();
+  await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => Math.max(img.naturalWidth, img.naturalHeight))).toBeLessThanOrEqual(1400);
+
+  // Bob (not a Supporter) can see the receipt.
+  const bob = bobCtx.pages()[0]!;
+  await bob.goto(alice.url());
+  await expect(bob.getByTestId('receipt-thumb')).toBeVisible();
+  await bobCtx.close();
+});

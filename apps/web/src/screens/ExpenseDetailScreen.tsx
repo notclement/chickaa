@@ -10,6 +10,7 @@ import { relativeTime } from '../lib/format.ts';
 import { money } from '../lib/money.ts';
 import { CATEGORY } from '../lib/categories.ts';
 import { useTrip } from '../lib/useTrip.ts';
+import { ReceiptCard } from '../components/ReceiptCard.tsx';
 import { Avatar, Badge, Button, ButtonLink, Card, ErrorState, FormError, Loading, ScreenTitle } from '../ui/index.tsx';
 
 const SPLIT_LABEL = { equal: 'Split equally', exact: 'Split by amounts', percentage: 'Split by percentage', shares: 'Split by shares' } as const;
@@ -19,7 +20,9 @@ export function ExpenseDetailScreen() {
   const { eid } = useParams();
   const me = useMe();
   const navigate = useNavigate();
-  const { data: e, error, reload } = useApi(() => api<Expense>(`/expenses/${eid}`), [eid]);
+  const { data: fetched, error, reload } = useApi(() => api<Expense>(`/expenses/${eid}`), [eid]);
+  const [updated, setUpdated] = useState<Expense | null>(null);
+  const e = updated && updated.id === fetched?.id ? updated : fetched;
   const { trip, nameOf } = useTrip(e?.tripId);
   const history = useApi(() => api<ExpenseRevisionsResponse>(`/expenses/${eid}/revisions`), [eid]);
   const [busy, setBusy] = useState(false);
@@ -29,6 +32,8 @@ export function ExpenseDetailScreen() {
   if (!e || !trip) return <Loading />;
 
   const canEdit = !e.deleted && trip.status === 'active' && (trip.myRole === 'owner' || e.createdBy === me.id);
+  // Receipts don't touch the money, so they can be added on finished trips too.
+  const canChangeReceipt = !e.deleted && !me.disabled && (trip.myRole === 'owner' || (trip.myRole === 'member' && e.createdBy === me.id));
   const foreign = e.currency !== e.baseCurrency;
   const who = (id: string) => (id === me.id ? 'You' : nameOf(id));
 
@@ -103,6 +108,8 @@ export function ExpenseDetailScreen() {
           ))}
         </ul>
       </Card>
+
+      <ReceiptCard e={e} canChange={canChangeReceipt} onChange={setUpdated} />
 
       {canEdit && (
         <div className="grid grid-cols-2 gap-2">

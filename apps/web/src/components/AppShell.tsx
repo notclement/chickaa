@@ -17,7 +17,7 @@ export function AppShell() {
   const lastUpdated = useLastUpdated();
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-20 bg-cream/90 backdrop-blur supports-[backdrop-filter]:bg-cream/75">
+      <header className="sticky top-0 z-20 bg-cream/90 backdrop-blur supports-[backdrop-filter]:bg-cream/75 print:hidden">
         <div className="pt-safe px-safe pb-3">
           <div className="mx-auto flex max-w-xl items-center justify-between">
             <Link to="/" aria-label="ChickAA home" className="rounded-xl">
@@ -46,7 +46,9 @@ export function AppShell() {
           <Outlet />
         </div>
       </main>
-      <UpdateToast />
+      <div className="print:hidden">
+        <UpdateToast />
+      </div>
     </div>
   );
 }

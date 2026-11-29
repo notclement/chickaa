@@ -19,6 +19,7 @@ const {
   expensePayers,
   expenseSplits,
   expenseRevisions,
+  expenseReceipts,
   settlementPlans,
   settlements,
   settlementEvents,
@@ -172,6 +173,7 @@ adminRoutes.delete('/trips/:id', async (c) => {
     await tx.delete(settlements).where(eq(settlements.tripId, tripId));
     await tx.delete(settlementPlans).where(eq(settlementPlans.tripId, tripId));
     const eIds = tx.select({ id: expenses.id }).from(expenses).where(eq(expenses.tripId, tripId));
+    await tx.delete(expenseReceipts).where(inArray(expenseReceipts.expenseId, eIds));
     await tx.delete(expenseRevisions).where(inArray(expenseRevisions.expenseId, eIds));
     await tx.delete(expensePayers).where(inArray(expensePayers.expenseId, eIds));
     await tx.delete(expenseSplits).where(inArray(expenseSplits.expenseId, eIds));

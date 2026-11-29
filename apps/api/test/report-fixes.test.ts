@@ -141,4 +141,41 @@ describe.skipIf(!TEST_DB_URL)('test report run 2 fixes', () => {
     const t = (await owner.c.post('/trips', { name: 'Bali\u2066\u202e', baseCurrency: 'SGD' })).body;
     expect(t.name).toBe('Bali');
   });
+
+  it('O4 (run 3): unchanged lists come back as 304 Not Modified; any change gives a new version', async () => {
+    const { app } = await testApp();
+    const alice = await registered(app, 'etag_a');
+    const t = (await alice.c.post('/trips', { name: 'Tags', baseCurrency: 'SGD' })).body;
+    const exp = (amount: string) => ({
+      clientId: crypto.randomUUID(),
+      description: 'Dinner',
+      expenseDate: '2027-03-02',
+      currency: 'SGD',
+      amount,
+      payers: [{ userId: alice.user.id, amount }],
+      split: { type: 'equal', participants: [alice.user.id] },
+    });
+    const e = (await alice.c.post(`/trips/${t.id}/expenses`, exp('10'))).body;
+    const first = await alice.c.get(`/trips/${t.id}/expenses`);
+    const tag = first.headers.get('etag')!;
+    expect(tag).toMatch(/^"x1\./);
+    const again = await alice.c.call('GET', `/trips/${t.id}/expenses`, undefined, undefined, { 'if-none-match': tag });
+    expect(again.status).toBe(304);
+    expect(again.body).toBeNull();
+    // Edit, add and delete each change the tag.
+    const edited = await alice.c.put(`/expenses/${e.id}`, { ...exp('12'), clientId: undefined, version: e.version });
+    const t2 = (await alice.c.call('GET', `/trips/${t.id}/expenses`, undefined, undefined, { 'if-none-match': tag })).headers.get('etag');
+    expect(t2).not.toBe(tag);
+    await alice.c.call('DELETE', `/expenses/${e.id}?version=${edited.body.version}`);
+    const afterDelete = await alice.c.call('GET', `/trips/${t.id}/expenses`, undefined, undefined, { 'if-none-match': t2! });
+    expect(afterDelete.status).toBe(200);
+    expect(afterDelete.body.expenses).toHaveLength(0);
+    // Not a member: still refused before any tag check.
+    const bob = await registered(app, 'etag_b', '198.51.100.170');
+    expect((await bob.c.call('GET', `/trips/${t.id}/expenses`, undefined, undefined, { 'if-none-match': tag })).status).toBe(404);
+    // Other reads get a content tag too.
+    const bal = await alice.c.get(`/trips/${t.id}/balances`);
+    expect((await alice.c.call('GET', `/trips/${t.id}/balances`, undefined, undefined, { 'if-none-match': bal.headers.get('etag')! })).status).toBe(304);
+    expect(bal.headers.get('cache-control')).toBe('no-store');
+  });
 });

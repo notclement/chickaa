@@ -328,6 +328,8 @@ export const Expense = z.object({
   description: z.string(),
   category: ExpenseCategory,
   notes: z.string().nullable(),
+  /** Receipt photo version (a Supporter extra); null = none. Use in the image URL (?v=). */
+  receiptVersion: z.number().nullable(),
   expenseDate: z.string(),
   currency: z.string(),
   amount: z.string(),
@@ -395,6 +397,8 @@ export type DeleteTripRequest = z.input<typeof DeleteTripRequest>;
 
 // ---------- profile photos ----------
 export const AVATAR_MAX_BYTES = 24 * 1024;
+/** Receipt photos (Supporter extra): the browser shrinks them to about 200 KB. */
+export const RECEIPT_MAX_BYTES = 300 * 1024;
 export const AVATAR_TYPES = ['image/webp', 'image/jpeg'] as const;
 
 // ---------- settlement ----------

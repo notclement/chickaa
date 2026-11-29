@@ -19,7 +19,7 @@
 | — | Renamed to ChickAA · 别鸡较 | ✅ Done | 1.7.0 |
 | — | Test report run 3 fixes (F1–F10) | ✅ Done | 1.8.0 |
 | — | New-trip flood guard + Flagged folder | ✅ Done | 1.9.0 |
-| — | Supporter extras (exports, trip recap, receipt photos) + PayNow | ⏳ Later | — |
+| — | Supporter extras (recap, export, receipts, early access), referral after first expense, faster reloads, FX precision | ✅ Done | 1.10.0 |
 
 ## 1 · Foundation + PWA shell
 Project setup, brand (ChickAA / 别鸡较 and the chick icon), installable app with icons and iPhone launch screens, offline app shell, update prompt, install instructions, security headers, Docker, automated tests and CI.

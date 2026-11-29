@@ -9,7 +9,24 @@ const until = (u: { supporter: { until: string | null } }) => new Date(u.support
 describe.skipIf(!TEST_DB_URL)('supporter + invite a friend', () => {
   beforeEach(resetDb);
 
-  it('new users are not supporters; a referral gives both people a month', async () => {
+  // Friend joins Alice's trip and adds an expense there (the moment the months are given).
+  async function firstExpenseTogether(alice: { c: any; user: { id: string } }, friend: { post: any; get: any }, friendId: string) {
+    const trip = (await alice.c.post('/trips', { name: `Trip ${friendId.slice(0, 4)}`, baseCurrency: 'SGD' })).body;
+    const { token } = (await alice.c.post(`/trips/${trip.id}/invitations`, {})).body;
+    expect((await friend.post(`/invites/${token}/join`)).status).toBe(200);
+    const res = await friend.post(`/trips/${trip.id}/expenses`, {
+      clientId: crypto.randomUUID(),
+      description: 'Kopi',
+      expenseDate: '2027-03-02',
+      currency: 'SGD',
+      amount: '4',
+      payers: [{ userId: friendId, amount: '4' }],
+      split: { type: 'equal', participants: [friendId, alice.user.id] },
+    });
+    expect(res.status).toBe(201);
+  }
+
+  it('a referral links the accounts; both get a month once the friend adds a first expense in a group trip', async () => {
     const { app } = await testApp();
     const alice = await registered(app, 'alice');
     const me = (await alice.c.get('/auth/me')).body.user;
@@ -22,16 +39,41 @@ describe.skipIf(!TEST_DB_URL)('supporter + invite a friend', () => {
     const bob = client(app, '198.51.100.71');
     const res = await bob.post('/auth/register', { username: 'bob', password: 'correct horse battery', displayName: 'Bob', referralCode: ref.code.toLowerCase() });
     expect(res.status).toBe(201);
-    expect(res.body.user.supporter.active).toBe(true);
-    expect(until(res.body.user)).toBeGreaterThan(MONTH);
+    // Signing up alone earns nothing yet.
+    expect(res.body.user.supporter.active).toBe(false);
+    expect((await alice.c.get('/auth/me')).body.user.supporter.active).toBe(false);
+    expect((await alice.c.get('/auth/me/referral')).body).toMatchObject({ invited: 1, months: 0 });
 
+    // An expense in a trip on his own doesn't count either.
+    const solo = (await bob.post('/trips', { name: 'Solo', baseCurrency: 'SGD' })).body;
+    await bob.post(`/trips/${solo.id}/expenses`, {
+      clientId: crypto.randomUUID(),
+      description: 'Me',
+      expenseDate: '2027-03-02',
+      currency: 'SGD',
+      amount: '4',
+      payers: [{ userId: res.body.user.id, amount: '4' }],
+      split: { type: 'equal', participants: [res.body.user.id] },
+    });
+    expect((await bob.get('/auth/me')).body.user.supporter.active).toBe(false);
+
+    await firstExpenseTogether(alice, bob, res.body.user.id);
+    const b = (await bob.get('/auth/me')).body.user;
+    expect(b.supporter.active).toBe(true);
+    expect(until(b)).toBeGreaterThan(MONTH);
     const a = (await alice.c.get('/auth/me')).body.user;
     expect(a.supporter.active).toBe(true);
     expect(until(a)).toBeGreaterThan(MONTH);
     expect((await alice.c.get('/auth/me/referral')).body).toMatchObject({ invited: 1, months: 1 });
 
+    // Only once: more expenses add nothing.
+    await firstExpenseTogether(alice, bob, res.body.user.id);
+    expect(until((await alice.c.get('/auth/me')).body.user)).toBeLessThan(2 * MONTH);
+
     // A second friend stacks another month for Alice.
-    await client(app, '198.51.100.72').post('/auth/register', { username: 'carol', password: 'correct horse battery', displayName: 'C', referralCode: ref.code });
+    const carol = client(app, '198.51.100.72');
+    const c = await carol.post('/auth/register', { username: 'carol', password: 'correct horse battery', displayName: 'C', referralCode: ref.code });
+    await firstExpenseTogether(alice, carol, c.body.user.id);
     expect(until((await alice.c.get('/auth/me')).body.user)).toBeGreaterThan(2 * MONTH);
 
     // Unknown codes are ignored, not an error.
@@ -45,7 +87,9 @@ describe.skipIf(!TEST_DB_URL)('supporter + invite a friend', () => {
     const alice = await registered(app, 'alice');
     const { code } = (await alice.c.get('/auth/me/referral')).body;
     await db.execute(sql`update users set supporter_until = now() + interval '12 months' where username = 'alice'`);
-    await client(app, '198.51.100.74').post('/auth/register', { username: 'bob', password: 'correct horse battery', displayName: 'B', referralCode: code });
+    const bob = client(app, '198.51.100.74');
+    const b = await bob.post('/auth/register', { username: 'bob', password: 'correct horse battery', displayName: 'B', referralCode: code });
+    await firstExpenseTogether(alice, bob, b.body.user.id);
     expect(until((await alice.c.get('/auth/me')).body.user)).toBeLessThan(366 * 24 * 3600 * 1000);
   });
 

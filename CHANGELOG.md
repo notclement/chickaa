@@ -2,6 +2,23 @@
 
 All notable changes to ChickAA. Dates are Singapore time.
 
+## [1.10.0] - 2026-11-29 · Supporter extras
+### Added (💛 Supporter extras; everything else stays free)
+- **Trip recap:** where the money went by category, who paid vs who used, day by day, and fun facts (biggest splurge, busiest day, top category, who paid the most…). Worked out on the phone.
+- **Export:** expenses and balances as CSV (opens in Excel/Numbers/Sheets, Chinese names included; shared through the phone's share sheet), plus a printable summary to **Save as PDF**.
+- **Receipt photos:** attach one photo per expense (shrunk on the phone to about 200 KB). Everyone in the trip can see it; works on finished trips too.
+- **Early access:** new features can open to Supporters first.
+- Non-Supporters see the extras with a 💛 lock that leads to the Supporter page.
+
+### Changed
+- **Invite a friend:** the free month for both people now starts when the friend adds their first expense in a trip with someone, not at sign-up, so fake sign-ups earn nothing. People invited earlier keep what they got.
+
+### Performance
+- Big trips reload fast: if nothing changed, the phone gets an empty "not modified" reply instead of the whole expense list (the server doesn't even load it). Other screens get the same check. Lists are also built in one pass instead of re-scanning every row.
+
+### Fixed
+- Exchange rates that come back cut short (e.g. JPY→SGD "0.0081" instead of 0.0080997) are replaced with the inverse of the more precise reverse rate for the same day.
+
 ## [1.9.0] - 2026-11-29 · New-trip flood guard
 ### Added
 - **Flood guard on new trips.** Making more than 5 trips in 10 minutes, or 20 in 24 hours (deleted ones count), flags the account and pauses *new trips* for 24 hours. Everything else keeps working. The person sees when it ends and is told to PM @mashpotatas if it's a mistake. Parallel requests can't slip past the count. The admin account is exempt.

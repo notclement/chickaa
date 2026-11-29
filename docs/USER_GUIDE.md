@@ -93,8 +93,16 @@ Account → **💛 Support**. It's a small one-person project, so this is a bit 
 1. Scan the PayNow QR (S$5) from another phone, or tap **Save QR** and upload it in your bank app's Scan QR. Your reference (`CHICKAA-…`) is already in it.
 2. Tap **Message @mashpotatas on Telegram**; the message with your reference is filled in. Your 💛 lifetime Supporter badge is switched on once the payment is seen.
 
+## Supporter extras
+- **Trip recap** (trip screen → 📊): where the money went, who paid vs who used, day by day, and fun facts.
+- **Export** (trip screen → 📄): download the expenses or balances as a spreadsheet (CSV), or tap **Print / Save as PDF** for a one-page-style summary. On iPhone: Share → Print, then share the preview as a PDF.
+- **Receipt photos** (open an expense → 📷 Add receipt photo): one photo per expense, shrunk on your phone first. Everyone in the trip can see it.
+- **Early access** to new features.
+
+Not a Supporter? The extras show a 💛 and take you to the Supporter page.
+
 ## Invite a friend
-Account → **🎁 Invite a friend** shows your personal link. Share it; when a friend creates an account with it, you **both get 1 month as 💛 Supporter**. Each extra friend adds another month (up to 12 months ahead). Supporters help keep the app free; Supporter extras are coming.
+Account → **🎁 Invite a friend** shows your personal link. Share it; when a friend signs up with it and then adds their first expense in a trip with someone, you **both get 1 month as 💛 Supporter**. Each extra friend adds another month (up to 12 months ahead). Supporters help keep the app free.
 
 ## Admin
 The app has one admin account (`admin`). It can only be created with a private one-time code set on the server.

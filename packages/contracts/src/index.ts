@@ -66,7 +66,17 @@ export function stripInvisible(s: string): string {
 /** User-typed text: invisible characters removed, then trimmed. */
 const text = () => z.string().overwrite(stripInvisible).trim();
 
-export const DisplayName = text().min(1, 'Required').max(40, 'At most 40 characters');
+/**
+ * Display names are plain English letters and numbers only (A–Z, 0–9), with spaces and . ' - _
+ * between words: no emoji, symbols or other scripts. Repeated spaces collapse to one.
+ */
+export const DISPLAY_NAME_ALLOWED = /^[A-Za-z0-9 .'_-]+$/;
+export const DisplayName = text()
+  .overwrite((s) => s.replace(/\s+/g, ' '))
+  .min(1, 'Required')
+  .max(40, 'At most 40 characters')
+  .regex(DISPLAY_NAME_ALLOWED, "Use letters (A–Z), numbers, spaces and . ' - _ only")
+  .regex(/[A-Za-z0-9]/, 'Include at least one letter or number');
 
 export const RecoveryCode = z
   .string()

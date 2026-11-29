@@ -41,13 +41,24 @@ test('Supporter extras: recap, export (CSV + printable PDF) and receipt photos, 
   const me = await alice.evaluate(async () => (await (await fetch('/api/v1/auth/me')).json()).user);
   expect((await admin.call('POST', `/admin/users/${me.id}/supporter`, { action: 'month' })).status).toBe(200);
   await admin.close();
-  await alice.reload();
+  // No reload: opening the screen again picks up the new status.
+  await alice.goBack();
+  await alice.getByRole('link', { name: /Trip recap/ }).click();
 
   // Recap.
   await expect(alice.getByTestId('recap')).toBeVisible();
   await expect(alice.getByTestId('recap-spent')).toHaveText('S$48.00');
   await expect(alice.getByTestId('recap-categories')).toContainText('Food & drinks');
   await expect(alice.getByTestId('recap-facts')).toContainText('Biggest splurge: Seafood dinner');
+
+  // Her account and the Supporter page show what she has, without the sales pitch.
+  await alice.goto('/account');
+  await expect(alice.getByTestId('supporter-tier')).toContainText('Supporter');
+  await alice.getByRole('link', { name: '💛 Your extras' }).click();
+  await expect(alice.getByRole('heading', { name: 'You’re a Supporter 💛' })).toBeVisible();
+  await expect(alice.getByTestId('supporter-perks')).toContainText('Your Supporter extras');
+  await expect(alice.getByTestId('supporter-perks')).toContainText('Open an expense you added → 📷 Add receipt photo.');
+  await expect(alice.getByTestId('paynow-reference')).toBeHidden(); // tucked away under “keep it for good”
 
   // Export: CSV download and the printable summary.
   await alice.goto(`${tripPath}/export`);

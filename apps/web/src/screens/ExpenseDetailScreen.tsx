@@ -1,3 +1,4 @@
+import { useFreshMe } from '../auth/useFreshMe.ts';
 import type { Expense, ExpenseRevisionsResponse } from '@chickaa/contracts';
 import { formatPercent } from '@chickaa/core';
 import { useState } from 'react';
@@ -19,6 +20,7 @@ const RATE_LABEL = { same_currency: '', api: 'Daily rate', trip_fixed: 'Trip’s
 export function ExpenseDetailScreen() {
   const { eid } = useParams();
   const me = useMe();
+  useFreshMe();
   const navigate = useNavigate();
   const { data: fetched, error, reload } = useApi(() => api<Expense>(`/expenses/${eid}`), [eid]);
   const [updated, setUpdated] = useState<Expense | null>(null);

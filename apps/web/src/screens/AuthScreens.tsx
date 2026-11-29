@@ -8,6 +8,7 @@ import { RecoveryCodePanel } from '../auth/RecoveryCodePanel.tsx';
 import { safeNext } from '../auth/safeNext.ts';
 import { BrandLockup } from '../components/BrandLockup.tsx';
 import { MadeBy } from '../components/MadeBy.tsx';
+import { displayNameProblem } from './AccountScreen.tsx';
 import { clearReferral, readReferral } from '../lib/referral.ts';
 import { useUnsavedChanges } from '../pwa/unsavedChanges.ts';
 import { Button, Card, FormError, TextField } from '../ui/index.tsx';
@@ -74,14 +75,7 @@ export function LoginScreen() {
             onChange={(e) => setUsername(e.target.value)}
             required
           />
-          <TextField
-            label="Password"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
+          <TextField label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           <FormError message={error} />
           <Button type="submit" block loading={busy} disabled={!username || !password}>
             Log in
@@ -104,7 +98,12 @@ export function RegisterScreen() {
   const { setUser } = useAuth();
   const navigate = useNavigate();
   const { next, qs } = useNextParam();
-  const [form, setForm] = useState({ displayName: '', username: '', password: '', adminSetupCode: '' });
+  const [form, setForm] = useState({
+    displayName: '',
+    username: '',
+    password: '',
+    adminSetupCode: '',
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -167,11 +166,11 @@ export function RegisterScreen() {
         <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
           <TextField
             label="Display name"
-            hint="What friends see on trips, e.g. “Clem”. You can change it any time."
+            hint="What friends see on trips, e.g. “Clem”. Letters and numbers only; you can change it any time."
             autoComplete="nickname"
             value={form.displayName}
             onChange={set('displayName')}
-            error={fields.displayName}
+            error={fields.displayName ?? displayNameProblem(form.displayName)}
             maxLength={40}
           />
           <TextField
@@ -234,7 +233,11 @@ export function RecoverScreen() {
   const { setUser } = useAuth();
   const navigate = useNavigate();
   const { next, qs } = useNextParam();
-  const [form, setForm] = useState({ username: '', recoveryCode: '', newPassword: '' });
+  const [form, setForm] = useState({
+    username: '',
+    recoveryCode: '',
+    newPassword: '',
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -280,7 +283,15 @@ export function RecoverScreen() {
         <h1 className="text-xl font-extrabold">Reset your password</h1>
         <p className="mt-1 text-sm text-ink-700">Use the recovery code you saved when you signed up.</p>
         <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
-          <TextField label="User ID" autoComplete="username" autoCapitalize="none" autoCorrect="off" value={form.username} onChange={set('username')} error={fields.username} />
+          <TextField
+            label="User ID"
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            value={form.username}
+            onChange={set('username')}
+            error={fields.username}
+          />
           <TextField
             label="Recovery code"
             placeholder="XXXX-XXXX-XXXX-XXXX"
@@ -293,7 +304,15 @@ export function RecoverScreen() {
             error={fields.recoveryCode}
             className="[&_input]:font-mono"
           />
-          <TextField label="New password" type="password" autoComplete="new-password" hint="At least 8 characters" value={form.newPassword} onChange={set('newPassword')} error={fields.newPassword} />
+          <TextField
+            label="New password"
+            type="password"
+            autoComplete="new-password"
+            hint="At least 8 characters"
+            value={form.newPassword}
+            onChange={set('newPassword')}
+            error={fields.newPassword}
+          />
           <FormError message={error} />
           <Button type="submit" block loading={busy} disabled={!form.username || !form.recoveryCode || !form.newPassword}>
             Reset password

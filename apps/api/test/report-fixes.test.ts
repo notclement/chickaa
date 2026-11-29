@@ -133,13 +133,20 @@ describe.skipIf(!TEST_DB_URL)('test report run 2 fixes', () => {
     expect(res.body.user.displayName).toBe('ZeroWidthName');
     const onlyInvisible = await client(app, '198.51.100.161').post('/auth/register', { username: 'zw_user2', password: 'correct horse battery', displayName: '\u200b\u202e' });
     expect(onlyInvisible.status).toBe(400);
-    // Emoji joiners survive.
-    const fam = await client(app, '198.51.100.162').post('/auth/register', { username: 'zw_user3', password: 'correct horse battery', displayName: 'Fam 👨\u200d👩\u200d👧' });
-    expect(fam.body.user.displayName).toBe('Fam 👨\u200d👩\u200d👧');
+    // Display names are plain letters and numbers only (no emoji or other scripts).
+    for (const bad of ['Fam 👨\u200d👩\u200d👧', 'Clem 🐣', '陈伟', 'Zoë', '@@@', '<b>x</b>']) {
+      const r = await client(app, '198.51.100.162').post('/auth/register', { username: `zw_${Math.random().toString(36).slice(2, 8)}`, password: 'correct horse battery', displayName: bad });
+      expect(r.status).toBe(400);
+    }
+    const ok = await client(app, '198.51.100.163').post('/auth/register', { username: 'zw_user4', password: 'correct horse battery', displayName: "  Mary-Jane   O'Brien Jr. 2 " });
+    expect(ok.body.user.displayName).toBe("Mary-Jane O'Brien Jr. 2");
     const owner = { c: client(app, '198.51.100.160') };
     await owner.c.post('/auth/login', { username: 'zw_user', password: 'correct horse battery' });
     const t = (await owner.c.post('/trips', { name: 'Bali\u2066\u202e', baseCurrency: 'SGD' })).body;
     expect(t.name).toBe('Bali');
+    // Trip names can still have emoji (joiners kept).
+    const fam = (await owner.c.post('/trips', { name: 'Fam 👨\u200d👩\u200d👧', baseCurrency: 'SGD' })).body;
+    expect(fam.name).toBe('Fam 👨\u200d👩\u200d👧');
   });
 
   it('O4 (run 3): unchanged lists come back as 304 Not Modified; any change gives a new version', async () => {

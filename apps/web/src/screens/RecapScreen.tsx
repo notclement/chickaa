@@ -1,3 +1,4 @@
+import { useFreshMe } from '../auth/useFreshMe.ts';
 import type { ExpenseListResponse } from "@chickaa/contracts";
 import { useMemo } from "react";
 import { useParams } from "react-router";
@@ -23,6 +24,7 @@ import {
 export function RecapScreen() {
   const { id } = useParams();
   const me = useMe();
+  useFreshMe();
   const { trip, nameOf, error: tripError, reload } = useTrip(id);
   const list = useApi(
     () => api<ExpenseListResponse>(`/trips/${id}/expenses`),

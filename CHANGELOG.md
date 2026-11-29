@@ -2,6 +2,15 @@
 
 All notable changes to ChickAA. Dates are Singapore time.
 
+## [1.10.1] - 2026-11-29 · Supporter status shows straight away
+### Fixed
+- **Supporter status shows at once.** The app re-reads your profile when you open Account, the Supporter page, a trip, recap, export or an expense, and when you come back to the app (at most once a minute). An admin changing their own status sees it immediately. Before, it only showed after a full reload.
+
+### Changed
+- **Supporters see what they have, not a sales pitch.** Account shows a 💛 Supporter card (for life, or until when). The Supporter page becomes "You're a Supporter": a thank-you, *Your Supporter extras* with where to find each one, and no payment steps for lifetime Supporters (monthly ones get a tucked-away "keep it for good" option).
+- **Receipt photos** are described as what they are: attach a photo of the receipt to an expense you added. Adding an expense by scanning a receipt isn't a feature.
+- **Display names are plain text:** English letters, numbers, spaces and `. ' - _` only (no emoji, symbols or other scripts), with a live hint while typing. Existing names stay until changed. Trip names and notes can still have emoji and Chinese.
+
 ## [1.10.0] - 2026-11-29 · Supporter extras
 ### Added (💛 Supporter extras; everything else stays free)
 - **Trip recap:** where the money went by category, who paid vs who used, day by day, and fun facts (biggest splurge, busiest day, top category, who paid the most…). Worked out on the phone.

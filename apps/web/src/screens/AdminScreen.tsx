@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api, errorMessage } from '../api/client.ts';
 import { useApi } from '../api/useApi.ts';
-import { useMe } from '../auth/AuthContext.tsx';
+import { useAuth, useMe } from '../auth/AuthContext.tsx';
 import { SupporterBadge, supporterUntilText } from '../components/SupporterBadge.tsx';
 import { TAGS, TripTagChip } from '../components/TripTagChip.tsx';
 import { formatDateRange } from '../lib/format.ts';
@@ -208,6 +208,8 @@ function AccountControls({ user, onChanged }: { user: AdminUser; onChanged: () =
 
 /** Supporter status for one user: +1 month, lifetime, or remove. */
 function SupporterControls({ user, onChanged }: { user: AdminUser; onChanged: () => void }) {
+  const me = useMe();
+  const { sync } = useAuth();
   const [busy, setBusy] = useState<SetSupporterRequest['action'] | null>(null);
   const [error, setError] = useState<string>();
   const act = async (action: SetSupporterRequest['action']) => {
@@ -215,6 +217,7 @@ function SupporterControls({ user, onChanged }: { user: AdminUser; onChanged: ()
     setError(undefined);
     try {
       await api(`/admin/users/${user.id}/supporter`, { method: 'POST', json: { action } });
+      if (user.id === me.id) await sync(); // my own status: show it everywhere straight away
       onChanged();
     } catch (err) {
       setError(errorMessage(err));

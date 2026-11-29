@@ -1,16 +1,42 @@
 /** What being a 💛 Supporter gives you. Keep in step with docs/FEATURES.md. */
-const PERKS: { emoji: string; title: string; detail: string; soon: boolean }[] = [
-  { emoji: '💛', title: 'Supporter badge', detail: 'Shown next to your name.', soon: false },
-  { emoji: '📄', title: 'Export trips', detail: 'Download any trip as a PDF summary or a CSV spreadsheet.', soon: false },
-  { emoji: '📊', title: 'Trip recap', detail: 'Charts of spending by category, person and day, plus fun stats.', soon: false },
-  { emoji: '🧾', title: 'Receipt photos', detail: 'Attach a photo of the receipt to expenses you added.', soon: false },
-  { emoji: '✨', title: 'Early access', detail: 'New features open to you first, before everyone else.', soon: false },
+const PERKS: { emoji: string; title: string; detail: string; how: string }[] = [
+  {
+    emoji: '💛',
+    title: 'Supporter badge',
+    detail: 'Shown next to your name on your account.',
+    how: 'Shown next to your name on your account.',
+  },
+  {
+    emoji: '📊',
+    title: 'Trip recap',
+    detail: 'Charts of spending by category, person and day, plus fun facts.',
+    how: 'Open a trip → 📊 Trip recap.',
+  },
+  {
+    emoji: '📄',
+    title: 'Export trips',
+    detail: 'Download a trip as a spreadsheet (CSV) or a PDF summary.',
+    how: 'Open a trip → 📄 Export.',
+  },
+  {
+    emoji: '🧾',
+    title: 'Receipt photos',
+    detail: 'Attach a photo of the receipt to an expense you added, so everyone can see it.',
+    how: 'Open an expense you added → 📷 Add receipt photo.',
+  },
+  {
+    emoji: '✨',
+    title: 'Early access',
+    detail: 'New features open to you first, before everyone else.',
+    how: 'New features will show up for you first.',
+  },
 ];
 
-export function SupporterPerks() {
+/** `mine`: the person is already a Supporter, so list what they have and how to use it (no sales pitch). */
+export function SupporterPerks({ mine = false }: { mine?: boolean }) {
   return (
     <div data-testid="supporter-perks">
-      <h2 className="font-bold">What Supporters get</h2>
+      <h2 className="font-bold">{mine ? 'Your Supporter extras' : 'What Supporters get'}</h2>
       <ul className="mt-3 space-y-3">
         {PERKS.map((p) => (
           <li key={p.title} className="flex gap-3">
@@ -18,23 +44,18 @@ export function SupporterPerks() {
               {p.emoji}
             </span>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-                {p.title}
-                {p.soon ? (
-                  <span className="rounded-full bg-ink-900/5 px-2 py-0.5 text-[11px] font-bold text-ink-500">Coming soon</span>
-                ) : (
-                  <span className="rounded-full bg-owed/15 px-2 py-0.5 text-[11px] font-bold text-owed">Now</span>
-                )}
-              </div>
-              <p className="text-sm text-ink-700">{p.detail}</p>
+              <div className="text-sm font-semibold">{p.title}</div>
+              <p className="text-sm text-ink-700">{mine ? p.how : p.detail}</p>
             </div>
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-xs text-ink-500">
-        Everything you use today (trips, expenses, balances, settling up) stays free for everyone, with no limits. Supporters keep the extras for as long as
-        they’re a Supporter; lifetime Supporters keep them for good.
-      </p>
+      {!mine && (
+        <p className="mt-3 text-xs text-ink-500">
+          Everything else (trips, expenses, balances, settling up) stays free for everyone, with no limits. Supporters keep the extras for as long as they’re a
+          Supporter; lifetime Supporters keep them for good.
+        </p>
+      )}
     </div>
   );
 }

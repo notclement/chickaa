@@ -4,7 +4,7 @@ What ChickAA does as of **v1.10.0**. See [PHASES.md](PHASES.md) for what's next.
 
 ## Accounts
 - Sign up with a **display name, user ID and password**. No email or phone number.
-- The **user ID** is for logging in and is shown as @id. **It can't be changed.** The **display name** is what friends see and can be changed any time.
+- The **user ID** is for logging in and is shown as @id. **It can't be changed.** The **display name** is what friends see and can be changed any time. It's plain text: English letters, numbers, spaces and `. ' - _` (no emoji, symbols or other scripts).
 - IDs that look like admin or staff accounts (adm1n, administrator, root, support, typos and number-for-letter swaps) are reserved.
 - A one-time **recovery code** is shown at sign-up. It's the only way to reset a forgotten password, and it changes every time it's used.
 - Stay logged in for 90 days on each device.
@@ -45,7 +45,7 @@ What ChickAA does as of **v1.10.0**. See [PHASES.md](PHASES.md) for what's next.
 - A **trip summary** shows total spent, each person's position before and after, and transfers confirmed.
 
 ## Supporter
-- **💛 Supporter**, for a month at a time or for life. Supporters get: the badge; **trip recap** (by category, person and day, fun facts); **export** to CSV and a printable PDF summary; **receipt photos** on expenses; **early access** to new features. Everything else stays free with no limits.
+- **💛 Supporter**, for a month at a time or for life. Supporters get: the badge; **trip recap** (by category, person and day, fun facts); **export** to CSV and a printable PDF summary; **receipt photos** (attach a photo of the receipt to an expense you added; the app doesn't read it); **early access** to new features. Everything else stays free with no limits. Supporters see a 💛 Supporter card on Account and a list of their extras instead of the payment steps; status changes show without a reload.
 - **Become a Supporter:** one-off S$5 by PayNow (QR with your own reference), then message the developer on Telegram; the admin switches on Lifetime.
 - **Invite a friend:** your own link; once a friend has signed up with it and added their first expense in a trip with someone, you both get 1 month as Supporter (stacks, up to 12 months ahead).
 
@@ -68,4 +68,4 @@ What ChickAA does as of **v1.10.0**. See [PHASES.md](PHASES.md) for what's next.
 - "Waking up the server…" notice when the free server is starting up.
 
 ## Not included (by design)
-Receipt photos/OCR, push notifications, comments, activity feeds, analytics, payments or bank integration. The app records transfers; you make them in your own banking app.
+Reading receipts (OCR) or adding an expense from a photo, push notifications, comments, activity feeds, analytics, payments or bank integration. The app records transfers; you make them in your own banking app.

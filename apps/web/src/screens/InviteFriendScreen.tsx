@@ -1,3 +1,4 @@
+import { useFreshMe } from '../auth/useFreshMe.ts';
 import type { ReferralResponse } from '@chickaa/contracts';
 import { useState } from 'react';
 import { api, errorMessage } from '../api/client.ts';
@@ -5,11 +6,13 @@ import { useApi } from '../api/useApi.ts';
 import { useMe } from '../auth/AuthContext.tsx';
 import { SupporterBadge, supporterUntilText } from '../components/SupporterBadge.tsx';
 import { SupporterPerks } from '../components/SupporterPerks.tsx';
+import { isSupporter } from '../lib/supporter.ts';
 import { Button, ButtonLink, Card, ErrorState, Loading, ScreenTitle } from '../ui/index.tsx';
 
 /** "Invite a friend": a personal link; each friend who joins and adds a first expense in a shared trip gives you both a month as Supporter. */
 export function InviteFriendScreen() {
   const me = useMe();
+  useFreshMe();
   const { data, error, loading, reload } = useApi(() => api<ReferralResponse>('/auth/me/referral'), []);
   const [copied, setCopied] = useState(false);
 
@@ -93,7 +96,7 @@ export function InviteFriendScreen() {
         </div>
       </Card>
       <Card>
-        <SupporterPerks />
+        <SupporterPerks mine={isSupporter(me)} />
       </Card>
       <p className="px-2 text-center text-xs text-ink-500">
         Supporters help keep ChickAA free for everyone.

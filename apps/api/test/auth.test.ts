@@ -119,8 +119,8 @@ describe.skipIf(!TEST_DB_URL)('auth', () => {
   it('updates the display name', async () => {
     const { app } = await testApp();
     const { c } = await registered(app, 'gina');
-    const res = await c.patch('/auth/me', { displayName: 'Gina 🌴' });
-    expect(res.body.user.displayName).toBe('Gina 🌴');
+    const res = await c.patch('/auth/me', { displayName: 'Gina SG' });
+    expect(res.body.user.displayName).toBe('Gina SG');
   });
 
   it('reports the session without erroring when signed out', async () => {

@@ -1,3 +1,4 @@
+import { DisplayName } from '@chickaa/contracts';
 import type { AuthWithRecoveryResponse, MeResponse } from '@chickaa/contracts';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
@@ -6,13 +7,17 @@ import { useAuth, useMe } from '../auth/AuthContext.tsx';
 import { RecoveryCodePanel } from '../auth/RecoveryCodePanel.tsx';
 import { AppStatusCard } from '../components/AppStatusCard.tsx';
 import { MadeBy } from '../components/MadeBy.tsx';
-import { SupporterBadge } from '../components/SupporterBadge.tsx';
+import { SupporterBadge, supporterUntilText } from '../components/SupporterBadge.tsx';
+import { isSupporter } from '../lib/supporter.ts';
+import { useFreshMe } from '../auth/useFreshMe.ts';
+import { Link } from 'react-router';
 import { InstallCard } from '../components/InstallCard.tsx';
 import { ProfilePhotoCard } from '../components/ProfilePhotoCard.tsx';
 import { Avatar, Button, ButtonLink, Card, FormError, ScreenTitle, TextField } from '../ui/index.tsx';
 
 export function AccountScreen() {
   const me = useMe();
+  useFreshMe();
   const { logout } = useAuth();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -32,9 +37,23 @@ export function AccountScreen() {
           <div className="text-xs text-ink-500">Your display name (below) is what friends see; change it any time.</div>
         </div>
       </Card>
+      {isSupporter(me) && (
+        <Link to="/supporter" className="flex items-center gap-3 rounded-3xl bg-sun-300/40 p-4 ring-1 ring-sun-300" data-testid="supporter-tier">
+          <span aria-hidden className="text-2xl">
+            💛
+          </span>
+          <span className="flex-1">
+            <span className="block font-bold">Supporter {me.supporter.lifetime ? '· for life' : supporterUntilText(me.supporter)}</span>
+            <span className="block text-sm text-ink-700">Trip recap, export, receipt photos and early access are on.</span>
+          </span>
+          <span aria-hidden className="text-ink-500">
+            ›
+          </span>
+        </Link>
+      )}
       <div className="grid grid-cols-2 gap-2">
         <ButtonLink to="/supporter" variant="secondary" block>
-          {me.supporter?.lifetime ? '💛 Supporter' : '💛 Support'}
+          {isSupporter(me) ? '💛 Your extras' : '💛 Support'}
         </ButtonLink>
         <ButtonLink to="/invite-friend" variant="secondary" block>
           🎁 Invite a friend
@@ -94,9 +113,16 @@ function DisplayNameCard() {
   return (
     <Card>
       <form onSubmit={submit} className="space-y-3">
-        <TextField label="Display name" hint="What friends see on trips. Your user ID stays the same." value={name} onChange={(e) => (setName(e.target.value), setMsg(undefined))} maxLength={40} />
+        <TextField
+          label="Display name"
+          hint="What friends see on trips: letters and numbers only. Your user ID stays the same."
+          value={name}
+          onChange={(e) => (setName(e.target.value), setMsg(undefined))}
+          error={displayNameProblem(name)}
+          maxLength={40}
+        />
         <FormError message={error} />
-        <Button type="submit" variant="secondary" loading={busy} disabled={!name.trim() || name === me.displayName}>
+        <Button type="submit" variant="secondary" loading={busy} disabled={!name.trim() || name === me.displayName || !!displayNameProblem(name)}>
           {msg ?? 'Save name'}
         </Button>
       </form>
@@ -141,8 +167,23 @@ function PasswordCard() {
     <Card>
       <form onSubmit={submit} className="space-y-3">
         <h2 className="font-bold">Change password</h2>
-        <TextField label="Current password" type="password" autoComplete="current-password" value={form.currentPassword} onChange={(e) => setForm({ ...form, currentPassword: e.target.value })} error={fields.currentPassword} />
-        <TextField label="New password" type="password" autoComplete="new-password" hint="At least 8 characters. Other devices will be signed out." value={form.newPassword} onChange={(e) => setForm({ ...form, newPassword: e.target.value })} error={fields.newPassword} />
+        <TextField
+          label="Current password"
+          type="password"
+          autoComplete="current-password"
+          value={form.currentPassword}
+          onChange={(e) => setForm({ ...form, currentPassword: e.target.value })}
+          error={fields.currentPassword}
+        />
+        <TextField
+          label="New password"
+          type="password"
+          autoComplete="new-password"
+          hint="At least 8 characters. Other devices will be signed out."
+          value={form.newPassword}
+          onChange={(e) => setForm({ ...form, newPassword: e.target.value })}
+          error={fields.newPassword}
+        />
         <FormError message={error} />
         <div className="grid grid-cols-2 gap-2">
           <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
@@ -177,7 +218,9 @@ function RecoveryCard() {
     setBusy(true);
     setError(undefined);
     try {
-      const res = await post<AuthWithRecoveryResponse>('/auth/recovery-code', { password });
+      const res = await post<AuthWithRecoveryResponse>('/auth/recovery-code', {
+        password,
+      });
       setCode(res.recoveryCode);
       setPassword('');
     } catch (err) {
@@ -204,4 +247,11 @@ function RecoveryCard() {
       </form>
     </Card>
   );
+}
+
+/** Live check of a display name as it's typed (same rule as the server). */
+export function displayNameProblem(name: string): string | undefined {
+  if (!name.trim()) return undefined;
+  const r = DisplayName.safeParse(name);
+  return r.success ? undefined : r.error.issues[0]?.message;
 }

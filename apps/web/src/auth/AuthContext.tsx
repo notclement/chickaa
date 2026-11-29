@@ -17,6 +17,8 @@ interface AuthState {
   user: User | null;
   setUser: (u: User | null) => void;
   refresh: () => Promise<void>;
+  /** Re-read my profile quietly (no offline switch on failure). */
+  sync: () => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -90,6 +92,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [setUser]);
 
+  /**
+   * Quietly re-reads my profile (Supporter status, admin changes…) without touching the
+   * offline/online state if it fails. Runs when the app comes back to the screen.
+   */
+  const sync = useCallback(async () => {
+    try {
+      const res = await api<SessionResponse>('/auth/session');
+      if (res.user) setUser(res.user);
+    } catch {
+      /* offline or asleep: keep what we have */
+    }
+  }, [setUser]);
+
   const logout = useCallback(async () => {
     await post('/auth/logout').catch(() => {});
     await clearLocalUserData();
@@ -101,11 +116,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void refresh();
     // Back online after starting offline: confirm the session with the server.
     const onOnline = () => void refresh();
+    // Back to the app (switched apps, unlocked the phone): pick up changes made elsewhere,
+    // at most once a minute.
+    let last = Date.now();
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < 60_000) return;
+      last = Date.now();
+      void sync();
+    };
     window.addEventListener('online', onOnline);
-    return () => window.removeEventListener('online', onOnline);
-  }, [refresh]);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [refresh, sync]);
 
-  const value = useMemo(() => ({ status, user, setUser, refresh, logout }), [status, user, setUser, refresh, logout]);
+  const value = useMemo(() => ({ status, user, setUser, refresh, sync, logout }), [status, user, setUser, refresh, sync, logout]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

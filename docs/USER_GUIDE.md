@@ -15,7 +15,7 @@ If the app hasn't been used for a while, the first screen can take up to a minut
 
 ## 2. Create your account
 1. Tap **Create account**, then enter:
-   - **Display name:** what friends see on trips. You can change it any time.
+   - **Display name:** what friends see on trips. Letters (A–Z), numbers, spaces and . ' - _ only. You can change it any time.
    - **User ID:** what you log in with; friends see it as @yourid. **It can't be changed later**, so pick carefully. IDs that look like admin or staff accounts are reserved.
    - **Password:** at least 8 characters.
 2. **Save your recovery code.** There's no email or phone on your account, so this code is the only way to reset your password. Copy it into your password manager or Notes, tick the box, and tap **Let's go**.
@@ -96,7 +96,8 @@ Account → **💛 Support**. It's a small one-person project, so this is a bit 
 ## Supporter extras
 - **Trip recap** (trip screen → 📊): where the money went, who paid vs who used, day by day, and fun facts.
 - **Export** (trip screen → 📄): download the expenses or balances as a spreadsheet (CSV), or tap **Print / Save as PDF** for a one-page-style summary. On iPhone: Share → Print, then share the preview as a PDF.
-- **Receipt photos** (open an expense → 📷 Add receipt photo): one photo per expense, shrunk on your phone first. Everyone in the trip can see it.
+- **Receipt photos** (open an expense you added → 📷 Add receipt photo): attach a photo of the receipt to that expense, shrunk on your phone first. Everyone in the trip can see it. It doesn't read the receipt or create the expense for you.
+- Already a Supporter? **Account** shows your 💛 Supporter card; tap it to see your extras and where to find each one.
 - **Early access** to new features.
 
 Not a Supporter? The extras show a 💛 and take you to the Supporter page.

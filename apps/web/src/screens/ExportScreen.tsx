@@ -1,3 +1,4 @@
+import { useFreshMe } from '../auth/useFreshMe.ts';
 import type {
   BalancesResponse,
   Expense,
@@ -66,6 +67,7 @@ async function saveFile(
 export function ExportScreen() {
   const { id } = useParams();
   const me = useMe();
+  useFreshMe();
   const { trip, nameOf, error: tripError, reload } = useTrip(id);
   const list = useApi(
     () => api<ExpenseListResponse>(`/trips/${id}/expenses`),

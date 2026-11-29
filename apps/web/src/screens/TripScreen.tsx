@@ -1,3 +1,4 @@
+import { useFreshMe } from '../auth/useFreshMe.ts';
 import type { BalancesResponse, ExpenseListResponse, SettlementResponse } from '@chickaa/contracts';
 import { Link, useParams } from 'react-router';
 import { api, ApiRequestError, errorMessage } from '../api/client.ts';
@@ -17,6 +18,7 @@ import { Avatar, Badge, ButtonLink, Card, ErrorState, Loading, ScreenTitle } fro
 export function TripScreen() {
   const { id } = useParams();
   const me = useMe();
+  useFreshMe();
   const { trip, error, loading, reload, nameOf } = useTrip(id);
   const balances = useApi(() => api<BalancesResponse>(`/trips/${id}/balances`), [id]);
   const expenses = useApi(() => api<ExpenseListResponse>(`/trips/${id}/expenses`), [id]);

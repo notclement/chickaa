@@ -510,6 +510,9 @@ export const AdminUser = z.object({
   reference: z.string().nullable(),
   disabledAt: z.string().nullable(),
   disabledNote: z.string().nullable(),
+  /** New trips paused (flagged for making too many too fast) until this time. */
+  tripsBlockedUntil: z.string().nullable(),
+  tripsBlockedReason: z.string().nullable(),
   trips: z.array(AdminUserTrip),
 });
 export type AdminUser = z.infer<typeof AdminUser>;

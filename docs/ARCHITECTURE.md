@@ -576,6 +576,11 @@ Each phase ends with something runnable and deployed to a staging URL.
 - **Text**: `stripInvisible` removes Unicode Cf characters except ZWNJ/ZWJ and emoji tag characters, before trim/length checks.
 - **Trip tag** (`tripTag` in core) is shared by Admin and the trip screen.
 
+## 12e. New-trip flood guard (v1.9.0)
+
+- `POST /trips` (non-admin) takes `pg_advisory_xact_lock(hashtext('new-trip:'+userId))`, then counts the user's trips (deleted included) created after `greatest(now() − 24 h, trips_blocked_until)` via index `trips_created_by_idx`. ≥ 5 in the last 10 minutes (`TRIP_BURST`) or ≥ 20 in 24 h (`TRIP_DAILY`) → `trips_blocked_until = now() + 24 h`, `trips_blocked_reason`, committed, then `429 TRIPS_PAUSED` with `details.until`. While paused, `POST /trips` returns the same error; nothing else is affected.
+- `POST /admin/users/:id/unblock-trips` sets `trips_blocked_until = now()` (lifted; counting restarts). Migration `0011_trip_flood_guard`.
+
 ## 13. Known limitations
 
 - **Free hosting sleeps** after 15 idle minutes (Render free). The app wakes it on open and shows "Waking up the server…"; the cron pinger keeps it awake.

@@ -73,6 +73,9 @@ export const users = pgTable('users', {
   disabledAt: ts('disabled_at'),
   /** Admin's private note on why (never shown to the user). */
   disabledNote: text('disabled_note'),
+  /** New trips paused until then (made too many too fast); set automatically, lifted by the admin. */
+  tripsBlockedUntil: ts('trips_blocked_until'),
+  tripsBlockedReason: text('trips_blocked_reason'),
   /** Profile photo: tiny (≤ 24 KB) square WebP/JPEG, compressed in the browser before upload. */
   avatar: bytea('avatar'),
   avatarType: text('avatar_type'),
@@ -104,23 +107,28 @@ export const rateLimits = pgTable('rate_limits', {
 });
 
 // ---------- trips ----------
-export const trips = pgTable('trips', {
-  id: id(),
-  name: text('name').notNull(),
-  description: text('description'),
-  baseCurrency: currency('base_currency').notNull(),
-  startDate: date('start_date'),
-  endDate: date('end_date'),
-  createdBy: uuid('created_by').notNull().references(() => users.id),
-  status: tripStatus('status').notNull().default('active'),
-  completedAt: ts('completed_at'),
-  /** Soft delete by the owner once everyone is settled: hidden from the app, records kept. */
-  deletedAt: ts('deleted_at'),
-  deletedBy: uuid('deleted_by').references(() => users.id),
-  version: integer('version').notNull().default(1),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
+export const trips = pgTable(
+  'trips',
+  {
+    id: id(),
+    name: text('name').notNull(),
+    description: text('description'),
+    baseCurrency: currency('base_currency').notNull(),
+    startDate: date('start_date'),
+    endDate: date('end_date'),
+    createdBy: uuid('created_by').notNull().references(() => users.id),
+    status: tripStatus('status').notNull().default('active'),
+    completedAt: ts('completed_at'),
+    /** Soft delete by the owner once everyone is settled: hidden from the app, records kept. */
+    deletedAt: ts('deleted_at'),
+    deletedBy: uuid('deleted_by').references(() => users.id),
+    version: integer('version').notNull().default(1),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  // Counting someone's recent trips (new-trip flood guard).
+  (t) => [index('trips_created_by_idx').on(t.createdBy, t.createdAt)],
+);
 
 export const tripMembers = pgTable(
   'trip_members',

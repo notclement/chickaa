@@ -27,6 +27,7 @@ Reviewed in Phase 8 against SPEC §3.7 and §18. ✅ = in place and covered by a
 | Real calendar dates enforced everywhere (no DB errors from 2026-02-30) | ✅ |
 | Typed exchange rates > 10× off the published rate refused unless confirmed (then > 100×); trip rates > 100× | ✅ |
 | Invisible/right-to-left Unicode characters stripped from names and text | ✅ |
+| New-trip flood guard: > 5 trips in 10 min or 20 in 24 h pauses new trips for 24 h and flags the account for the admin; per-user advisory lock so parallel requests can't overshoot | ✅ |
 | The owner can't settle a debt between two other people without the recipient accepting | ✅ |
 | Input validation with shared zod schemas; malformed ids are 404 (no DB errors) | ✅ |
 | **Access control**: every trip/expense/settlement/avatar read and write checks membership; non-members get 404 (no probing); owner-only and payer/recipient-only actions enforced server-side | ✅ |

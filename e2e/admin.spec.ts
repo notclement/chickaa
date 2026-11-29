@@ -122,6 +122,7 @@ test('reserved IDs, admin created with the one-time code, all-trips list with ta
   await deeRow.getByLabel('Private note (optional)').fill('testing');
   await deeRow.getByRole('button', { name: 'Disable', exact: true }).click();
   await expect(page.getByTestId('admin-user').filter({ hasText: `@${deeId}` })).toHaveCount(0); // left the Active folder
+  await expect(page.getByRole('button', { name: /Flagged · \d+/ })).toBeVisible();
   await page.getByRole('button', { name: /Disabled · / }).click();
   await expect(page.getByTestId('admin-user').filter({ hasText: `@${deeId}` })).toHaveCount(1);
 

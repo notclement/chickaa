@@ -1,5 +1,6 @@
 import {
   CreateInvitationRequest,
+  SUPPORT_TELEGRAM,
   CreateTripRequest,
   UpdateTripRequest,
   type CreatedInvitation,
@@ -124,10 +125,54 @@ tripRoutes.get('/', async (c) => {
   return c.json(res);
 });
 
+/**
+ * New-trip flood guard: more than TRIP_BURST new trips in 10 minutes, or TRIP_DAILY in 24 hours,
+ * flags the account and pauses new trips for 24 hours (everything else keeps working). Deleted
+ * trips count too. The admin can lift it early (Admin → Users). The admin account is exempt.
+ */
+export const TRIP_BURST = 5;
+export const TRIP_DAILY = 20;
+const PAUSE_HOURS = 24;
+
+function pausedError(until: Date, timeZone: string): HttpError {
+  const when = until.toLocaleString('en-SG', { timeZone, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  return new HttpError(
+    429,
+    'TRIPS_PAUSED',
+    `You’ve made a lot of trips very quickly, so making new trips is paused until ${when}. Your existing trips work as normal. If this is a mistake, PM @${SUPPORT_TELEGRAM} on Telegram.`,
+    { until: until.toISOString() },
+  );
+}
+
 tripRoutes.post('/', async (c) => {
   const me = currentUser(c);
   const input = await body(c, CreateTripRequest);
-  const trip = await c.var.db.transaction(async (tx) => {
+  const result = await c.var.db.transaction(async (tx) => {
+    if (!me.isAdmin) {
+      // One new-trip request per person at a time, so a burst can't slip past the count.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`new-trip:${me.id}`}))`);
+      const [u] = await tx.select({ until: users.tripsBlockedUntil }).from(users).where(eq(users.id, me.id));
+      if (u?.until && u.until > new Date()) return { paused: u.until };
+      // After a pause ends (or the admin lifts it), counting starts again from then.
+      const since = u?.until ?? new Date(0);
+      const [n] = await tx
+        .select({
+          burst: sql<number>`count(*) filter (where ${trips.createdAt} > now() - interval '10 minutes')::int`,
+          day: sql<number>`count(*)::int`,
+        })
+        .from(trips)
+        .where(and(eq(trips.createdBy, me.id), sql`${trips.createdAt} > greatest(now() - interval '24 hours', ${since.toISOString()}::timestamptz)`));
+      if (n && (n.burst >= TRIP_BURST || n.day >= TRIP_DAILY)) {
+        const reason = n.burst >= TRIP_BURST ? `Tried a new trip after ${n.burst} in 10 minutes` : `Tried a new trip after ${n.day} in 24 hours`;
+        const [flagged] = await tx
+          .update(users)
+          .set({ tripsBlockedUntil: sql`now() + ${sql.raw(`interval '${PAUSE_HOURS} hours'`)}`, tripsBlockedReason: reason })
+          .where(eq(users.id, me.id))
+          .returning({ until: users.tripsBlockedUntil });
+        console.warn(`[flood-guard] new trips paused for @${me.username}: ${reason}`);
+        return { paused: flagged!.until! };
+      }
+    }
     const [t] = await tx
       .insert(trips)
       .values({
@@ -140,9 +185,11 @@ tripRoutes.post('/', async (c) => {
       })
       .returning();
     await tx.insert(tripMembers).values({ tripId: t!.id, userId: me.id, role: 'owner' });
-    return t!;
+    return { trip: t! };
   });
-  return c.json(await detail(c.var.db, trip, 'owner'), 201);
+  // Thrown after the transaction so the flag itself is saved.
+  if ('paused' in result) throw pausedError(result.paused!, c.var.config.timeZone);
+  return c.json(await detail(c.var.db, result.trip, 'owner'), 201);
 });
 
 tripRoutes.get('/:id', async (c) => {

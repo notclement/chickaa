@@ -1,6 +1,6 @@
 # Features
 
-What ChickAA does as of **v1.8.0**. See [PHASES.md](PHASES.md) for what's next.
+What ChickAA does as of **v1.9.0**. See [PHASES.md](PHASES.md) for what's next.
 
 ## Accounts
 - Sign up with a **display name, user ID and password**. No email or phone number.
@@ -54,6 +54,7 @@ What ChickAA does as of **v1.8.0**. See [PHASES.md](PHASES.md) for what's next.
 - **All trips** screen with filters and colour-coded tags: 🔵 Active · 🟢 On-going · 🟣 Needs finishing · 🟠 Pending settlement · ⚪ Ended · 🔴 Deleted.
 - **Users** tab: every account (display name, @ID, joined, last active), searchable; expand one to see the trips they own or belong to, with tags.
 - Set anyone's **Supporter** status: +1 month, lifetime, or remove; see who invited whom and their PayNow reference (searchable).
+- **⚠️ Flagged** folder: accounts whose new trips were paused by the flood guard (more than 5 new trips in 10 minutes or 20 in a day → 24-hour pause on new trips), with **Lift pause**.
 - **Disable accounts** (only when they're fully settled): read-only for them, a 🚫 Disabled folder, enable again any time. Trips with a disabled member can't be reopened.
 - **Delete permanently** any trip (test trips), typing its name to confirm.
 - Opens any trip **read-only**. In trips the admin has joined, they're a normal member.

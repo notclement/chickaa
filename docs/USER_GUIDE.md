@@ -108,11 +108,14 @@ The app has one admin account (`admin`). It can only be created with a private o
 - Switch to the **Users** tab to see every account: display name, @ID, when they joined and were last active. Search by name or ID, and tap a person to see the trips they own or are in (with each trip's tag). Tap a trip to open it.
 - Matching a payment: search **Users** for the `CHICKAA-…` reference from the Telegram message or bank record, then tap **Lifetime**.
 - In **Users**, tap a person to set their **Supporter** status (**+1 month**, **Lifetime**, **Remove**) and see who invited them.
+- **⚠️ Flagged** (Users): people who made too many trips too fast. Their new trips are paused for 24 hours automatically; tap them to see why and **Lift pause** if it was genuine.
 - **Disable account…** (Users → tap a person): only once they're settled in every trip. They can still view their trips but can't change anything, and see a message to PM @mashpotatas. Find them under **🚫 Disabled**, where **Enable account** undoes it. A trip with a disabled member can't be reopened.
 - **Delete permanently…** on a trip in the list removes it and everything in it for everyone, forever (for test trips). Type the trip name to confirm.
 - Opening a trip you're not in is **read-only**. In trips you've joined, you're a normal member.
 
 ## FAQ
+
+**"Making new trips is paused"?** You made a lot of trips in a short time (more than 5 in 10 minutes, or 20 in a day), which looks like spam, so new trips are paused for 24 hours. Your trips still work. PM [@mashpotatas](https://t.me/mashpotatas) on Telegram if it's a mistake.
 
 **"Account disabled"?** Your account can only view trips for now. PM [@mashpotatas](https://t.me/mashpotatas) on Telegram to find out why.
 

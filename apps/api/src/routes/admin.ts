@@ -107,6 +107,8 @@ adminRoutes.get('/users', async (c) => {
       referralCode: users.referralCode,
       disabledAt: users.disabledAt,
       disabledNote: users.disabledNote,
+      tripsBlockedUntil: users.tripsBlockedUntil,
+      tripsBlockedReason: users.tripsBlockedReason,
       referredBy: sql<string | null>`(select r.username::text from users r where r.id = "users"."referred_by")`,
       invited: sql<number>`(select count(*)::int from users r where r.referred_by = "users"."id")`,
       lastSeenMs: sql<number | null>`(select (extract(epoch from max(s.last_seen_at)) * 1000)::float8 from sessions s where s.user_id = "users"."id")`,
@@ -142,6 +144,9 @@ adminRoutes.get('/users', async (c) => {
       reference: p.referralCode ? `CHICKAA-${p.referralCode}` : null,
       disabledAt: p.disabledAt?.toISOString() ?? null,
       disabledNote: p.disabledNote,
+      // Only while it's still in force.
+      tripsBlockedUntil: p.tripsBlockedUntil && p.tripsBlockedUntil > new Date() ? p.tripsBlockedUntil.toISOString() : null,
+      tripsBlockedReason: p.tripsBlockedUntil && p.tripsBlockedUntil > new Date() ? p.tripsBlockedReason : null,
       lastSeenAt: p.lastSeenMs == null ? null : new Date(Number(p.lastSeenMs)).toISOString(),
       trips: (perUser.get(p.id) ?? []).sort((a, b) => a.order - b.order).map((x) => x.trip),
     })),
@@ -245,4 +250,16 @@ adminRoutes.post('/users/:id/enable', async (c) => {
   const [u] = await c.var.db.update(users).set({ disabledAt: null, disabledNote: null }).where(eq(users.id, id)).returning({ id: users.id });
   if (!u) throw notFound();
   return c.json({ disabled: false });
+});
+
+/** Lift an automatic new-trip pause early. Counting restarts from now, so it doesn't trip again at once. */
+adminRoutes.post('/users/:id/unblock-trips', async (c) => {
+  const id = uuidParam(c, 'id');
+  const [u] = await c.var.db
+    .update(users)
+    .set({ tripsBlockedUntil: sql`now()`, tripsBlockedReason: null })
+    .where(eq(users.id, id))
+    .returning({ id: users.id });
+  if (!u) throw notFound();
+  return c.json({ tripsBlockedUntil: null });
 });

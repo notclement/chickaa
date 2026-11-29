@@ -2,6 +2,11 @@
 
 All notable changes to ChickAA. Dates are Singapore time.
 
+## [1.9.0] - 2026-11-29 · New-trip flood guard
+### Added
+- **Flood guard on new trips.** Making more than 5 trips in 10 minutes, or 20 in 24 hours (deleted ones count), flags the account and pauses *new trips* for 24 hours. Everything else keeps working. The person sees when it ends and is told to PM @mashpotatas if it's a mistake. Parallel requests can't slip past the count. The admin account is exempt.
+- **Admin → Users → ⚠️ Flagged** folder lists paused accounts with the reason and end time, and **Lift pause** ends it early (counting restarts from then).
+
 ## [1.8.0] - 2026-11-27 · Test report run 3 fixes
 ### Fixed
 - **F1 Rate limits can't be dodged with a fake IP header.** `true-client-ip` is no longer trusted. On Render (behind Cloudflare) the IP comes from `cf-connecting-ip`, which Cloudflare sets itself; elsewhere from the last `x-forwarded-for` hop. `TRUST_CLOUDFLARE` overrides the automatic choice.

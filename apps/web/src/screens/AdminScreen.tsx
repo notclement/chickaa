@@ -112,6 +112,36 @@ function TripsTab() {
   );
 }
 
+/** Shown when the new-trip flood guard paused someone: why, until when, and a way to lift it. */
+function TripPauseControls({ user, onChanged }: { user: AdminUser; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const lift = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api(`/admin/users/${user.id}/unblock-trips`, { method: 'POST', json: {} });
+      onChanged();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mb-2 space-y-2 rounded-2xl bg-owes/5 p-3" data-testid="trip-pause">
+      <div className="text-sm">
+        <b>⚠️ New trips paused</b> until {new Date(user.tripsBlockedUntil!).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
+        {user.tripsBlockedReason && <span className="block text-ink-700">{user.tripsBlockedReason}</span>}
+      </div>
+      <Button variant="secondary" block loading={busy} onClick={() => void lift()}>
+        Lift pause
+      </Button>
+      <FormError message={error} />
+    </div>
+  );
+}
+
 /** Disable (read-only) or enable an account. Disabling is refused while they have unsettled balances. */
 function AccountControls({ user, onChanged }: { user: AdminUser; onChanged: () => void }) {
   const [open, setOpen] = useState(false);
@@ -293,12 +323,13 @@ function HardDelete({ trip, onDeleted }: { trip: AdminTrip; onDeleted: () => voi
 function UsersTab() {
   const { data, error, loading, reload } = useApi(() => api<AdminUsersResponse>('/admin/users'), []);
   const [q, setQ] = useState('');
-  const [folder, setFolder] = useState<'active' | 'disabled'>('active');
+  const [folder, setFolder] = useState<'active' | 'flagged' | 'disabled'>('active');
   if (error) return <ErrorState message={errorMessage(error)} onRetry={reload} />;
   if (loading && !data) return <Loading />;
   const everyone = data?.users ?? [];
   const disabledCount = everyone.filter((u) => u.disabledAt).length;
-  const all = everyone.filter((u) => (folder === 'disabled' ? !!u.disabledAt : !u.disabledAt));
+  const flaggedCount = everyone.filter((u) => u.tripsBlockedUntil).length;
+  const all = everyone.filter((u) => (folder === 'disabled' ? !!u.disabledAt : folder === 'flagged' ? !!u.tripsBlockedUntil : !u.disabledAt));
   // Live, anywhere-in-the-text match; spaces, dashes, dots and case are ignored, so "cde" finds
   // CHICKAA-ABCDEFGH and "chickaa-k7q" finds CHICKAA-K7QM2XPA.
   const needle = squash(q);
@@ -309,6 +340,9 @@ function UsersTab() {
       <div className="flex gap-2" role="group" aria-label="User folders">
         <FilterChip active={folder === 'active'} onClick={() => setFolder('active')}>
           Active · {everyone.length - disabledCount}
+        </FilterChip>
+        <FilterChip active={folder === 'flagged'} onClick={() => setFolder('flagged')}>
+          ⚠️ Flagged · {flaggedCount}
         </FilterChip>
         <FilterChip active={folder === 'disabled'} onClick={() => setFolder('disabled')}>
           🚫 Disabled · {disabledCount}
@@ -326,7 +360,9 @@ function UsersTab() {
         className="min-h-11 w-full rounded-2xl bg-white px-4 ring-1 ring-ink-900/10 focus:outline-none focus:ring-2 focus:ring-ink-900"
       />
       {users.length === 0 ? (
-        <Card className="text-center text-ink-500">{folder === 'disabled' ? 'No disabled accounts.' : 'No users.'}</Card>
+        <Card className="text-center text-ink-500">
+          {folder === 'disabled' ? 'No disabled accounts.' : folder === 'flagged' ? 'Nobody is flagged.' : 'No users.'}
+        </Card>
       ) : (
         <ul className="space-y-2">
           {users.map((u) => {
@@ -341,6 +377,11 @@ function UsersTab() {
                         {u.displayName}
                         {u.isAdmin && <span className="ml-2 rounded-full bg-ink-900 px-2 py-0.5 text-xs text-cream">Admin</span>}
                         <SupporterBadge supporter={u.supporter} className="ml-2" />
+                        {u.tripsBlockedUntil && (
+                          <span className="ml-2 rounded-full bg-owes/15 px-2 py-0.5 text-xs font-bold text-owes" data-testid="flag-badge">
+                            ⚠️ Trips paused
+                          </span>
+                        )}
                       </div>
                       <div className="truncate text-sm text-ink-500">@{u.username}</div>
                       {u.reference && <RefCode reference={u.reference} needle={needle} />}
@@ -355,6 +396,7 @@ function UsersTab() {
                     <span aria-hidden className="text-ink-500 transition-transform group-open:rotate-90">›</span>
                   </summary>
                   <div className="border-t border-ink-900/5 px-4 pb-3 pt-2">
+                    {u.tripsBlockedUntil && <TripPauseControls user={u} onChanged={reload} />}
                     {!u.isAdmin && <AccountControls user={u} onChanged={reload} />}
                     <SupporterControls user={u} onChanged={reload} />
                     {u.trips.length === 0 ? (

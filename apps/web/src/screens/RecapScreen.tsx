@@ -86,7 +86,7 @@ export function RecapScreen() {
       <section className="grid grid-cols-3 gap-2 text-center">
         {[
           ["Spent", money(stats.total, cur)],
-          ["Per person", money(stats.total / BigInt(people), cur)],
+          ["Average", (stats.total % BigInt(people) ? "≈ " : "") + money((stats.total + BigInt(Math.floor(people / 2))) / BigInt(people), cur)],
           ["Expenses", String(stats.count)],
         ].map(([label, value]) => (
           <div

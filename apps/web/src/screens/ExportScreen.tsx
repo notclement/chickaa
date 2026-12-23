@@ -104,10 +104,10 @@ export function ExportScreen() {
     [trip, expenses],
   );
 
-  const failed = tripError ?? list.error ?? balances.error;
+  const failed = tripError ?? list.error ?? balances.error ?? settle.error;
   if (failed)
-    return <ErrorState message={errorMessage(failed)} onRetry={reload} />;
-  if (!trip || !list.data || !balances.data || !stats) return <Loading />;
+    return <ErrorState message={errorMessage(failed)} onRetry={() => { void reload(); void list.reload(); void balances.reload(); void settle.reload(); }} />;
+  if (!trip || !list.data || !balances.data || !settle.data || !stats) return <Loading />;
   const cur = trip.baseCurrency;
   const back = `/trips/${trip.id}`;
   if (!isSupporter(me)) {

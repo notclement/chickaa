@@ -63,6 +63,8 @@ test('Supporter extras: recap, export (CSV + printable PDF) and receipt photos, 
   // Export: CSV download and the printable summary.
   await alice.goto(`${tripPath}/export`);
   await expect(alice.getByTestId('report')).toContainText('Seafood dinner');
+  // Force the download fallback on platforms with a native share sheet.
+  await alice.evaluate(() => Object.defineProperty(navigator, 'canShare', { value: () => false }));
   const [download] = await Promise.all([alice.waitForEvent('download'), alice.getByRole('button', { name: '📄 Expenses' }).click()]);
   expect(download.suggestedFilename()).toMatch(/-expenses\.csv$/);
   const csv = await (await download.createReadStream())!.toArray().then((c) => Buffer.concat(c).toString('utf8'));

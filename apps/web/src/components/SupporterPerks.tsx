@@ -25,6 +25,12 @@ const PERKS: { emoji: string; title: string; detail: string; how: string }[] = [
     how: 'Open an expense you added → 📷 Add receipt photo.',
   },
   {
+    emoji:'🍽️',
+    title:'Itemised splits · free for everyone',
+    detail:'Assign dishes and distribute tax, tips and discounts. Scanning can suggest items for you.',
+    how:'Open an expense form → Split by item. Check each line and apply the shares.',
+  },
+  {
     emoji: '✨',
     title: 'Early access · Scan receipts',
     detail: 'Read a receipt on your device and review the suggested expense details.',

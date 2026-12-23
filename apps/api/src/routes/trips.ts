@@ -36,6 +36,7 @@ function toSummary(t: TripRow, myRole: Role, memberCount: number): TripSummary {
     id: t.id,
     name: t.name,
     description: t.description,
+    budget: t.budget?.toString() ?? null,
     baseCurrency: t.baseCurrency,
     startDate: t.startDate,
     endDate: t.endDate,
@@ -178,6 +179,7 @@ tripRoutes.post('/', async (c) => {
       .values({
         name: input.name,
         description: input.description || null,
+        budget: input.budget ? BigInt(input.budget) : null,
         baseCurrency: input.baseCurrency,
         startDate: input.startDate ?? null,
         endDate: input.endDate ?? null,
@@ -228,6 +230,8 @@ tripRoutes.patch('/:id', async (c) => {
       .update(trips)
       .set({
         ...(input.name !== undefined && { name: input.name }),
+        ...(input.budget !== undefined ? {budget: input.budget ? BigInt(input.budget) : null}
+          : input.baseCurrency && input.baseCurrency !== trip.baseCurrency ? {budget:null} : {}),
         ...(input.description !== undefined && { description: input.description || null }),
         ...(input.baseCurrency !== undefined && { baseCurrency: input.baseCurrency }),
         startDate,

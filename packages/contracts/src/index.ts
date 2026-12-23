@@ -168,6 +168,7 @@ export const CreateTripRequest = z
   .object({
     name: text().min(1, 'Give the trip a name').max(60),
     description: text().max(500).optional().nullable(),
+    budget: z.string().regex(/^[1-9][0-9]{0,12}$/).nullable().optional(),
     baseCurrency: CurrencyCode,
     startDate: IsoDate.optional().nullable(),
     endDate: IsoDate.optional().nullable(),
@@ -182,6 +183,7 @@ export const UpdateTripRequest = z
   .object({
     name: text().min(1).max(60).optional(),
     description: text().max(500).optional().nullable(),
+    budget: z.string().regex(/^[1-9][0-9]{0,12}$/).nullable().optional(),
     baseCurrency: CurrencyCode.optional(),
     startDate: IsoDate.optional().nullable(),
     endDate: IsoDate.optional().nullable(),
@@ -209,6 +211,7 @@ export const Member = z.object({
 export type Member = z.infer<typeof Member>;
 
 export const TripSummary = z.object({
+  budget: z.string().nullable().optional(),
   id: z.string(),
   name: z.string(),
   description: z.string().nullable(),

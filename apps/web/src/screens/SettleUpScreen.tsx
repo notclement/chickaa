@@ -68,7 +68,7 @@ export function SettleUpScreen() {
               <h2 className="mb-2 text-sm font-bold uppercase tracking-wider text-ink-500">Yours</h2>
               <ul className="space-y-2">
                 {mine.map((t) => (
-                  <TransferCard key={t.id ?? `${t.fromUserId}-${t.toUserId}`} t={t} me={me.id} who={who} nameOf={nameOf} plan={data.state === 'plan'} owner={owner} busy={busy} act={act} />
+                  <TransferCard tripName={trip.name} key={t.id ?? `${t.fromUserId}-${t.toUserId}`} t={t} me={me.id} who={who} nameOf={nameOf} plan={data.state === 'plan'} owner={owner} busy={busy} act={act} />
                 ))}
               </ul>
             </section>
@@ -78,7 +78,7 @@ export function SettleUpScreen() {
               <h2 className="mb-2 text-sm font-bold uppercase tracking-wider text-ink-500">Everyone else</h2>
               <ul className="space-y-2">
                 {others.map((t) => (
-                  <TransferCard key={t.id ?? `${t.fromUserId}-${t.toUserId}`} t={t} me={me.id} who={who} nameOf={nameOf} plan={data.state === 'plan'} owner={owner} busy={busy} act={act} />
+                  <TransferCard tripName={trip.name} key={t.id ?? `${t.fromUserId}-${t.toUserId}`} t={t} me={me.id} who={who} nameOf={nameOf} plan={data.state === 'plan'} owner={owner} busy={busy} act={act} />
                 ))}
               </ul>
             </section>
@@ -228,6 +228,7 @@ function ProgressFill({ pct }: { pct: number }) {
 }
 
 function TransferCard(props: {
+  tripName:string;
   t: SettlementTransfer;
   me: string;
   who: (id: string) => string;
@@ -340,6 +341,10 @@ function TransferCard(props: {
           </button>
         </div>
       )}
+      {plan && (props.owner || iReceive || iPay) && t.status !== 'cancelled' && t.status !== 'confirmed' &&
+        <Reminder text={t.status==='sent'
+          ? 'Hi '+props.nameOf(t.toUserId)+', please check the '+money(t.amount,t.currency)+' settlement from '+props.nameOf(t.fromUserId)+' for '+props.tripName+' and confirm it in ChickAA if received. '
+          : 'Hi '+props.nameOf(t.fromUserId)+', could you check the '+money(t.amount,t.currency)+' payment to '+props.nameOf(t.toUserId)+' for '+props.tripName+' and update ChickAA? '}/>}
       {showHistory && t.id && <TransferHistory id={t.id} updatedAt={t.updatedAt} me={me} />}
     </li>
   );
@@ -401,4 +406,23 @@ function SummaryCard({ data, balances, who }: { data: SettlementResponse; balanc
       </ul>
     </Card>
   );
+}
+
+function Reminder({text}:{text:string}){
+ const message=text+window.location.origin+window.location.pathname;
+ const [feedback,setFeedback]=useState('');
+ return <details className="mt-3 border-t border-ink-900/10 pt-2 text-sm">
+   <summary className="cursor-pointer py-2 font-semibold">Settlement reminder</summary>
+   <p className="select-all break-words">{message}</p>
+   <div className="mt-2 flex flex-wrap gap-2">
+     <Button variant="secondary" onClick={async()=>{
+       try{await navigator.clipboard.writeText(message);setFeedback('Copied')}
+       catch{setFeedback('Select the text above to copy.')}
+     }}>Copy reminder</Button>
+     {typeof navigator.share==='function'&&<Button onClick={async()=>{
+       try{await navigator.share({text:message})}catch(e){if((e as Error).name!=='AbortError')setFeedback('Copy the message instead.')}
+     }}>Share…</Button>}
+   </div>
+   <p role="status">{feedback}</p>
+ </details>
 }

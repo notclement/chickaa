@@ -63,6 +63,15 @@ test('Supporter extras: recap, export (CSV + printable PDF) and receipt photos, 
   // Export: CSV download and the printable summary.
   await alice.goto(`${tripPath}/export`);
   await expect(alice.getByTestId('report')).toContainText('Seafood dinner');
+  // Exercise the share path without sending anything outside the test browser.
+  await alice.evaluate(()=>{
+    Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});
+    Object.defineProperty(navigator,'share',{configurable:true,value:async(data:ShareData)=>{
+      document.body.dataset.shared=data.files?.[0]?.name;
+    }});
+  });
+  await alice.getByRole('button',{name:'📄 Balances'}).click();
+  await expect(alice.locator('body')).toHaveAttribute('data-shared',/-balances\.csv$/);
   // Force the download fallback on platforms with a native share sheet.
   await alice.evaluate(() => Object.defineProperty(navigator, 'canShare', { value: () => false }));
   const [download] = await Promise.all([alice.waitForEvent('download'), alice.getByRole('button', { name: '📄 Expenses' }).click()]);

@@ -115,6 +115,7 @@ export const trips = pgTable(
     id: id(),
     name: text('name').notNull(),
     description: text('description'),
+    budget: money('budget'),
     baseCurrency: currency('base_currency').notNull(),
     startDate: date('start_date'),
     endDate: date('end_date'),

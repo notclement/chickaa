@@ -183,6 +183,10 @@ test('a rate over 10× off saves once ticked (the app sends the confirmation: ru
 
 test('Repeat expense requires duplicate confirmation and supports search',async({page,browser})=>{
  const {bobCtx}=await tripWithTwo(page,browser);
+ await page.getByRole('link',{name:/Settings/}).click();
+ await page.getByLabel(/Trip budget/).fill('20');
+ await page.getByRole('button',{name:'Save changes'}).click();
+ await expect(page.getByTestId('budget-left')).toContainText('20.00 left');
  await page.getByRole('link',{name:/Add expense/}).first().click();
  await page.getByLabel('Amount',{exact:true}).fill('12');
  await page.getByLabel('What was it for?').fill('Mango juice');
@@ -193,6 +197,7 @@ test('Repeat expense requires duplicate confirmation and supports search',async(
  await expect(page.getByText('Possible duplicate expense')).toBeVisible();
  await page.getByText('Yes, allow another').click();
  await page.getByRole('button',{name:/^Save/}).click();
+ await expect(page.getByTestId('budget-left')).toContainText('4.00 over budget');
  await page.getByRole('link',{name:/See all 2/}).click();
  await page.getByRole('searchbox').fill('MANGO');
  await expect(page.getByTestId('category-total')).toContainText('24.00');

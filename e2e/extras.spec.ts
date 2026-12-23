@@ -120,5 +120,11 @@ test('Scan receipt on device and review before save', async ({page,browser})=>{
   await page.getByText('Apply selected fields').click();
   await expect(page.getByLabel('Amount',{exact:true})).toHaveValue('40.00');
   await expect(page.getByLabel('What was it for?')).toHaveValue('Sunset Cafe');
+  await page.getByRole('button',{name:/Split by item/}).click();
+  await expect(page.getByLabel('Unit price')).toHaveCount(2);
+  await page.getByRole('button',{name:'Bob'}).last().click();
+  await page.getByRole('button',{name:'Apply item split'}).click();
+  await page.getByRole('button',{name:/^Save/}).click();
+  await expect(page.getByTestId('trip-total')).toContainText('40.00');
   await bobCtx.close();
 });

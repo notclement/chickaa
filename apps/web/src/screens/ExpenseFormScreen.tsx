@@ -15,6 +15,8 @@ import {
   type SplitInput,
 } from '@chickaa/core';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import {ItemSplit} from '../components/ItemSplit.tsx';
+import type {Scan} from '../lib/receipt.ts';
 import { ReceiptScan } from '../components/ReceiptScan.tsx';
 import { canUseFeature } from '../lib/supporter.ts';
 import { compressReceipt } from '../lib/compressImage.ts';
@@ -205,6 +207,8 @@ function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense 
   const me = useMe();
   const navigate = useNavigate();
   useFreshMe();
+  const [scan,setScan]=useState<Scan>();
+  const [itemizing,setItemizing]=useState(false);
   const [attachment,setAttachment] = useState<File>();
   const [savedId,setSavedId] = useState<string>();
   const [clientId] = useState(() => crypto.randomUUID());
@@ -269,6 +273,7 @@ function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense 
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if(itemizing) return setError('Apply or discard your item split first.');
     setTriedSubmit(true);
     setError(undefined);
     setUncertain(false);
@@ -324,8 +329,8 @@ function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense 
   return (
     <>
       <ScreenTitle title={existing ? 'Edit expense' : 'Add expense'} subtitle={trip.name} back={existing ? `/expenses/${existing.id}` : `/trips/${trip.id}`} />
-      {!busy && canUseFeature('receiptScan',me) && <ReceiptScan current={f} hasPhoto={!!existing?.receiptVersion} onApply={(r,photo)=>{
-        setAttachment(photo);
+      {!busy && !itemizing && canUseFeature('receiptScan',me) && <ReceiptScan current={f} hasPhoto={!!existing?.receiptVersion} onApply={(r,photo)=>{
+        setScan(r); setAttachment(photo);
         setRateConfirmed(false);
         setF(old=>({...old, amount:r.amount ?? old.amount, description:r.description ?? old.description,
           category: r.description && !old.categoryPicked ? suggestCategory(r.description) ?? old.category : old.category,
@@ -433,6 +438,12 @@ function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense 
 
         <Card>
           <h2 className="font-bold">Split</h2>
+          {itemizing ? <ItemSplit members={trip.members} currency={f.currency} total={totalMinor} seed={seedFrom(existing?.clientId ?? clientId)} scan={scan}
+            cancel={()=>{setItemizing(false);setError(undefined)}} apply={exact=>{
+              setF(old=>({...old,splitType:'exact',exact}));setItemizing(false);setError(undefined)
+            }}/> : <Button type="button" variant="secondary" className="mt-3" block onClick={()=>setItemizing(true)}>
+              Split by item{scan?.lines.length ? ' · '+scan.lines.length+' detected' : ''}
+            </Button>}
           <div className="mt-3 grid grid-cols-4 gap-1 rounded-2xl bg-ink-900/5 p-1" role="tablist" aria-label="Split method">
             {(
               [
@@ -551,7 +562,7 @@ function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense 
           </div>
         )}
         <div className="sticky bottom-safe z-10">
-          <Button type="submit" block loading={busy} needsNetwork className="shadow-lg">
+          <Button type="submit" disabled={itemizing} block loading={busy} needsNetwork className="shadow-lg">
             {uncertain ? 'Try saving again' : existing ? 'Save changes' : pv.ok ? `Save · ${money(pv.built.total, f.currency)}` : 'Save expense'}
           </Button>
         </div>

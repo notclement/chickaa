@@ -1,3 +1,4 @@
+import { requestOrigin } from '../config.ts';
 import type { MiddlewareHandler } from 'hono';
 
 /**
@@ -23,7 +24,8 @@ export function securityHeaders(opts: { hsts: boolean }): MiddlewareHandler {
   return async (c, next) => {
     await next();
     const h = c.res.headers;
-    h.set('Content-Security-Policy', CSP);
+    h.set('Content-Security-Policy', c.req.path === '/ocr/worker.min.js'
+      ? CSP.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'") : CSP);
     h.set('X-Content-Type-Options', 'nosniff');
     h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
     h.set('X-Frame-Options', 'DENY');
@@ -44,7 +46,7 @@ export function csrfGuard(allowedOrigin: string): MiddlewareHandler {
     if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return next();
     const origin = c.req.header('origin');
     const xrw = c.req.header('x-requested-with');
-    if (origin !== allowedOrigin || xrw !== 'chickaa') {
+    if (origin !== requestOrigin(allowedOrigin, c.req.header('host')) || xrw !== 'chickaa') {
       return c.json({ error: { code: 'CSRF', message: 'Cross-site request blocked' } }, 403);
     }
     return next();

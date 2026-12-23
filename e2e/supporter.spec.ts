@@ -6,8 +6,13 @@ test('Supporter page: PayNow QR with my reference, Telegram message', async ({ p
   const id = `sam_${uid()}`;
   await register(page, 'Sam', id);
   await page.goto('/account');
+  await page.route('**/api/v1/supporter/paynow', (route) =>
+    route.fulfill({ status: 503, json: { error: { message: 'Payment unavailable' } } }), { times: 1 });
   await page.getByRole('link', { name: '💛 Support' }).click();
   await expect(page.getByRole('heading', { name: 'Become a Supporter' })).toBeVisible();
+  await expect(page.getByText('Payment unavailable')).toBeVisible();
+  await expect(page.getByTestId('supporter-perks')).toBeVisible();
+  await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByText(/chip in S\$5 towards development/)).toBeVisible(); // spacing around the amount
   await expect(page.getByTestId('supporter-perks')).toContainText('Export trips');
   const ref = (await page.getByTestId('paynow-reference').textContent())!;

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { isValidPayNowPayload } from '@chickaa/core';
 
 /** Runtime configuration, read once from environment variables. */
@@ -32,8 +33,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     nodeEnv,
     databaseUrl: env.DATABASE_URL,
     publicOrigin: (env.PUBLIC_ORIGIN ?? env.RENDER_EXTERNAL_URL ?? `http://localhost:${port}`).replace(/\/+$/, ''),
-    webDist: env.WEB_DIST ?? new URL('../../web/dist', import.meta.url).pathname,
-    appVersion: `1.10.1+${(env.APP_VERSION || 'dev').slice(0, 7)}`,
+    webDist: env.WEB_DIST ?? fileURLToPath(new URL('../../web/dist', import.meta.url)),
+    appVersion: `1.15.0+${(env.APP_VERSION || 'dev').slice(0, 7)}`,
     runMigrationsOnStart: env.RUN_MIGRATIONS_ON_START === 'true',
     rateLimitScale: Number(env.RATE_LIMIT_SCALE ?? 1) || 1,
     adminSetupCode: env.ADMIN_SETUP_CODE?.trim() || undefined,
@@ -49,4 +50,11 @@ function validPayNow(v: string | undefined): string | undefined {
   if (isValidPayNowPayload(text)) return text;
   console.warn('PAYNOW_QR_PAYLOAD is set but is not a valid PayNow QR payload; ignoring it');
   return undefined;
+}
+
+/** Only this deployment has custom domains. Keep all other installations single-origin. */
+export function requestOrigin(primary: string, host: string | undefined): string {
+  const sites = ['https://chickaa-sg.onrender.com', 'https://split.clement.sg', 'https://chickaa.sg'];
+  const candidate = 'https://' + host?.toLowerCase();
+  return sites.includes(primary) && sites.includes(candidate) ? candidate : primary;
 }

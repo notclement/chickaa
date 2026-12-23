@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
 import { statSync } from 'node:fs';
 import { register, uid } from './helpers.ts';
 
-const PHOTO = new URL('./fixtures/big-photo.jpg', import.meta.url).pathname;
+const PHOTO = fileURLToPath(new URL('./fixtures/big-photo.jpg', import.meta.url));
 
 test('profile photo is shrunk in the browser to a few KB before upload', async ({ page }) => {
   await page.goto('/register');

@@ -1,6 +1,6 @@
 # Features
 
-What ChickAA does as of **v1.10.0**. See [PHASES.md](PHASES.md) for what's next.
+What ChickAA does as of **v1.15.0**. See [PHASES.md](PHASES.md) for what's next.
 
 ## Accounts
 - Sign up with a **display name, user ID and password**. No email or phone number.
@@ -27,6 +27,11 @@ What ChickAA does as of **v1.10.0**. See [PHASES.md](PHASES.md) for what's next.
 - Whoever added an expense, or the trip owner, can edit or delete it. Two people editing at once can't overwrite each other, and every change is kept in the expense's history.
 - Saving is safe on bad connections: tapping Save again can never create a duplicate.
 
+- **Scan receipt** in the expense form (Supporter preview) suggests fields and items on the device. Review, correct and save.
+- **Split by item** for all users converts checked items and adjustments into exact shares.
+- Search descriptions, notes and payers, filter by date or missing receipt, repeat an expense and check for matching entries.
+- Owners can set a shared budget. Participants can prepare reminders for outstanding settlement transfers.
+
 ## Balances
 - Trip total, **your balance** ("you get back" / "you owe"), and everyone's position.
 - **Who owes who** on the trip page at any time: a live list like "Bob owes Alice S$40.00", using the fewest transfers. It updates with every expense, before the trip is finished.
@@ -45,7 +50,7 @@ What ChickAA does as of **v1.10.0**. See [PHASES.md](PHASES.md) for what's next.
 - A **trip summary** shows total spent, each person's position before and after, and transfers confirmed.
 
 ## Supporter
-- **💛 Supporter**, for a month at a time or for life. Supporters get: the badge; **trip recap** (by category, person and day, fun facts); **export** to CSV and a printable PDF summary; **receipt photos** (attach a photo of the receipt to an expense you added; the app doesn't read it); **early access** to new features. Everything else stays free with no limits. Supporters see a 💛 Supporter card on Account and a list of their extras instead of the payment steps; status changes show without a reload.
+- **💛 Supporter**, for a month at a time or for life. Supporters get: the badge; **trip recap** (by category, person and day, fun facts); **export** to CSV and a downloadable or printable PDF summary; **receipt photos** (attach a photo of the receipt to an expense you added; scan separately from the expense form); **early access** to new features. Everything else stays free with no limits. Supporters see a 💛 Supporter card on Account and a list of their extras instead of the payment steps; status changes show without a reload.
 - **Become a Supporter:** one-off S$5 by PayNow (QR with your own reference), then message the developer on Telegram; the admin switches on Lifetime.
 - **Invite a friend:** your own link; once a friend has signed up with it and added their first expense in a trip with someone, you both get 1 month as Supporter (stacks, up to 12 months ahead).
 
@@ -68,4 +73,4 @@ What ChickAA does as of **v1.10.0**. See [PHASES.md](PHASES.md) for what's next.
 - "Waking up the server…" notice when the free server is starting up.
 
 ## Not included (by design)
-Reading receipts (OCR) or adding an expense from a photo, push notifications, comments, activity feeds, analytics, payments or bank integration. The app records transfers; you make them in your own banking app.
+Push notifications, comments, activity feeds, analytics, payments or bank integration. The app records transfers; you make them in your own banking app.

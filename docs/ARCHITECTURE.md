@@ -557,7 +557,7 @@ Each phase ends with something runnable and deployed to a staging URL.
 - Web: `/r/:code` stores the code in localStorage for 30 days and opens sign-up, which sends it.
 - Admin: `POST /admin/users/:id/supporter {action: month|lifetime|remove}`; `/admin/users` includes supporter, `referredBy`, `invited`.
 - **PayNow (v1.5.0):** `PAYNOW_QR_PAYLOAD` (validated: EMV fields, SG.PAYNOW, CRC-16/CCITT-FALSE) holds the owner's static QR text. `GET /supporter/paynow` adds tag 62.01 = `CHICKAA-<referral code>` and recomputes the CRC (`withPayNowReference` in core), so the bank record carries the reference. The web draws the QR locally. Matching is manual (Telegram + admin Lifetime button); a gateway (Stripe/HitPay PayNow webhook) can automate it later.
-- Nothing checks supporter status yet; future extras gate on `user.supporter.active`.
+- Extras check `user.supporter.active`.
 
 ## 12c. Disabled accounts (v1.6.0)
 
@@ -585,10 +585,16 @@ Each phase ends with something runnable and deployed to a staging URL.
 
 - **Recap and export** are built in the browser from data the trip screen already loads (`lib/tripStats.ts`): no new endpoints. CSV has a BOM (Excel + CJK), CRLF, quoting and a `'` prefix against formula injection; files go through `navigator.share({files})` when available, else a download. The PDF is the page's own print layout (`print:` styles hide the app chrome) and the browser's Save as PDF. Gated in the UI by `isSupporter`; the data is the user's own.
 - **Receipts:** table `expense_receipts` (one per expense, bytea ≤ 300 KB, JPEG/WebP checked by magic bytes) and `expenses.receipt_version` (cache-busting URL, bumps `updated_at`, not `version`). `PUT/DELETE /expenses/:id/receipt` (editor of the expense; PUT also needs an active Supporter; 60/h), `GET` for anyone who can view the expense (immutable private cache). Its own 300 KB body limit; everything else stays at 64 KB. Admin hard delete removes them. Migration `0013_receipts`.
-- **Early access:** `EARLY_ACCESS` in `lib/supporter.ts` (feature → date it opens to everyone); `canUseFeature`. Empty until the next feature.
+- **Early access:** `EARLY_ACCESS` in `lib/supporter.ts` (feature → date it opens to everyone); `canUseFeature`. The receiptScan preview stays limited to Supporters until a date is set.
 - **Invite a friend:** sign-up only records `referred_by`; `grantReferralReward` runs in the expense-create transaction and gives both months once (`referral_rewarded_at`), when the creator was referred and the trip has ≥ 2 members. Migration `0012` back-fills `referral_rewarded_at` for people rewarded under the old rule.
 - **Conditional GETs:** Hono `etag()` on the API (SHA-1 of the body); `GET /trips/:id/expenses` uses a cheap version tag (count, Σversion, max(updated_at) of all the trip's expenses) checked before loading anything. The web client stores the tag with its per-user IndexedDB copy, sends `If-None-Match`, and serves the copy on 304. Responses stay `no-store` (nothing in the HTTP cache).
 - **FX precision:** if Frankfurter's rate has < 5 significant digits, the reverse rate for the same day is fetched; if it's more precise, its exact inverse is used (`invertLiteral`).
+
+## 12g. Budget, scans and reports
+
+Migration 0014 adds a nullable trip budget in base-currency minor units. Owner settings update it. Spending is derived from the ledger. Reminders use the device share sheet or clipboard and never modify transfers.
+
+The web build copies the OCR worker, WebAssembly core and language files locally. These are excluded from precaching. Only the worker response permits WebAssembly compilation. Photos stay on the device unless the user explicitly requests an attachment. Text recognition and item assignments are transient. Saving uses the existing expense and exact split APIs. PDF pages are rendered locally using canvas and pdf-lib for platform font support.
 
 ## 13. Known limitations
 

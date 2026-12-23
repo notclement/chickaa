@@ -53,7 +53,7 @@ const app = createApp({
   },
 });
 
-const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
+const server = serve({ hostname: process.env.BIND_HOST, fetch: app.fetch, port: config.port }, (info) => {
   console.log(`ChickAA API listening on :${info.port} (${config.nodeEnv})`);
 });
 

@@ -33,7 +33,7 @@ export default defineConfig({
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,woff2,svg,png,ico,webmanifest}'],
         // iOS launch images are fetched by iOS itself at install time; no need to precache ~16 big PNGs.
-        globIgnores: ['splash/**'],
+        globIgnores: ['splash/**', 'ocr/**'],
       },
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {

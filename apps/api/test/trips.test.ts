@@ -19,6 +19,16 @@ describe.skipIf(!TEST_DB_URL)('trips', () => {
     expect(list.body.trips).toHaveLength(1);
   });
 
+  it('persists and clears optional budgets in minor units',async()=>{
+    const {app}=await testApp();
+    const {c}=await registered(app,'alice');
+    expect((await c.post('/trips',{...BALI,budget:'-100'})).status).toBe(400);
+    const trip=(await c.post('/trips',{...BALI,budget:'50000'})).body;
+    expect(trip.budget).toBe('50000');
+    expect((await c.get('/trips/'+trip.id)).body.budget).toBe('50000');
+    expect((await c.patch('/trips/'+trip.id,{budget:null})).body.budget).toBeNull();
+  });
+
   it('validates base currency and dates', async () => {
     const { app } = await testApp();
     const { c } = await registered(app, 'alice');

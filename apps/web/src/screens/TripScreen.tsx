@@ -92,6 +92,7 @@ export function TripScreen() {
         )}
       </section>
 
+      {trip.budget && balances.data && <Budget budget={BigInt(trip.budget)} spent={BigInt(balances.data.totalSpent)} currency={trip.baseCurrency}/>}
       {trip.description && <p className="whitespace-pre-line px-1 text-ink-700">{trip.description}</p>}
 
       {settle.data && (trip.status === 'active' ? (balances.data?.expenseCount ?? 0) > 0 : true) && (
@@ -207,4 +208,14 @@ export function TripScreen() {
       )}
     </div>
   );
+}
+
+function Budget({budget,spent,currency}:{budget:bigint;spent:bigint;currency:string}){
+ const left=budget-spent;
+ const percent=spent*100n/budget;
+ return <Card>
+   <div className="flex justify-between text-sm"><b>Trip budget</b><span>{money(budget,currency)}</span></div>
+   <progress className="my-2 w-full accent-tangerine-500" aria-label="Budget used" value={Number(percent>100n?100n:percent)} max={100}/>
+   <p data-testid="budget-left" className={left<0n?'font-bold text-owes':'font-bold'}>{money(left<0n?-left:left,currency)} {left<0n?'over budget':'left'} · {String(percent)}% used</p>
+ </Card>
 }

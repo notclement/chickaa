@@ -1,3 +1,6 @@
+import { plainAmount } from '../lib/tripStats.ts';
+import { tryParseAmount } from '../lib/money.ts';
+import type { CurrencyCode } from '@chickaa/core';
 import type { TripDetail } from '@chickaa/contracts';
 import { CURRENCIES, CURRENCY_CODES } from '@chickaa/core';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -10,13 +13,14 @@ import { Button, Card, ErrorState, FormError, Loading, ScreenTitle, SelectField,
 
 interface FormState {
   name: string;
+  budget: string;
   baseCurrency: string;
   description: string;
   startDate: string;
   endDate: string;
 }
 
-const EMPTY: FormState = { name: '', baseCurrency: 'SGD', description: '', startDate: '', endDate: '' };
+const EMPTY: FormState = { name: '', budget: '', baseCurrency: 'SGD', description: '', startDate: '', endDate: '' };
 
 export function CreateTripScreen() {
   const navigate = useNavigate();
@@ -55,6 +59,7 @@ export function EditTripScreen() {
       <TripForm
         initial={{
           name: trip.name,
+          budget: trip.budget ? plainAmount(trip.budget, trip.baseCurrency) : '',
           baseCurrency: trip.baseCurrency,
           description: trip.description ?? '',
           startDate: trip.startDate ?? '',
@@ -78,8 +83,11 @@ export function EditTripScreen() {
 }
 
 function toPayload(f: FormState) {
+  const budget = tryParseAmount(f.budget, f.baseCurrency as CurrencyCode);
+  if (f.budget.trim() && (!budget || budget < 0n || budget >= 10n ** 13n)) throw new Error('Enter a positive budget in the base currency.');
   return {
     name: f.name,
+    budget: budget?.toString() ?? null,
     baseCurrency: f.baseCurrency,
     description: f.description || null,
     startDate: f.startDate || null,
@@ -126,17 +134,46 @@ function TripForm({
   return (
     <Card>
       <form onSubmit={submit} className="space-y-4" noValidate>
-        <TextField label="Trip name" placeholder="Bali 2027" value={form.name} onChange={set('name')} error={fields.name} maxLength={60} autoFocus={!initial.name} />
-        <SelectField label="Base currency" value={form.baseCurrency} onChange={set('baseCurrency')} hint={currencyHint} error={fields.baseCurrency}>
+        <TextField
+          label="Trip name"
+          placeholder="Bali 2027"
+          value={form.name}
+          onChange={set('name')}
+          error={fields.name}
+          maxLength={60}
+          autoFocus={!initial.name}
+        />
+        <SelectField
+          label="Base currency"
+          value={form.baseCurrency}
+          onChange={(e) => setForm({ ...form, baseCurrency: e.target.value, budget: '' })}
+          hint={currencyHint}
+          error={fields.baseCurrency}
+        >
           {CURRENCY_CODES.map((c) => (
             <option key={c} value={c}>
               {c} · {CURRENCIES[c].name}
             </option>
           ))}
         </SelectField>
+        <TextField
+          label={'Trip budget (' + form.baseCurrency + ', optional)'}
+          value={form.budget}
+          onChange={set('budget')}
+          inputMode="decimal"
+          error={fields.budget}
+          hint="Everyone in the trip can see this. Changing the base currency clears it."
+        />
         <div className="grid grid-cols-2 gap-3">
           <TextField label="Start (optional)" type="date" value={form.startDate} onChange={set('startDate')} error={fields.startDate} />
-          <TextField label="End (optional)" type="date" value={form.endDate} min={form.startDate || undefined} onChange={set('endDate')} error={fields.endDate} />
+          <TextField
+            label="End (optional)"
+            type="date"
+            value={form.endDate}
+            min={form.startDate || undefined}
+            onChange={set('endDate')}
+            error={fields.endDate}
+          />
         </div>
         <div>
           <label htmlFor="trip-desc" className="mb-1.5 block text-sm font-semibold text-ink-700">

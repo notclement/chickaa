@@ -2,6 +2,24 @@
 
 All notable changes to ChickAA. Dates are Singapore time.
 
+## [1.15.0]
+- Set a trip budget in Settings. Track remaining spend, prepare settlement reminders and see pending referrals.
+
+## [1.14.0]
+- Download a paginated PDF directly, compare spending days and see your share by category.
+
+## [1.13.0]
+- Search and filter expenses, repeat a purchase with today’s date and review possible duplicates.
+
+## [1.12.0]
+- Split items among selected people and allocate taxes, tips and discounts to the cent.
+
+## [1.11.0]
+- Supporter preview for on-device English and simplified Chinese receipt scanning with optional photo sharing.
+
+## [1.10.2]
+- Keep perks visible during payment outages, wait for complete reports, round recap averages and resolve Windows build paths.
+
 ## [1.10.1] - 2026-11-29 · Supporter status shows straight away
 ### Fixed
 - **Supporter status shows at once.** The app re-reads your profile when you open Account, the Supporter page, a trip, recap, export or an expense, and when you come back to the app (at most once a minute). An admin changing their own status sees it immediately. Before, it only showed after a full reload.

@@ -31,6 +31,7 @@ export default defineConfig({
     env: {
       NODE_ENV: 'production',
       PORT: String(PORT),
+      BIND_HOST: '127.0.0.1',
       PUBLIC_ORIGIN: baseURL,
       DATABASE_URL: process.env.DATABASE_URL ?? '',
       RUN_MIGRATIONS_ON_START: process.env.DATABASE_URL ? 'true' : 'false',

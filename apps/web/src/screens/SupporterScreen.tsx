@@ -17,7 +17,12 @@ const PAYNOW_PURPLE = '#7C1A78';
 export function SupporterScreen() {
   const me = useMe();
   useFreshMe();
-  const { data, error, loading, reload } = useApi(() => api<SupporterPayNowResponse>('/supporter/paynow'), []);
+  const active = isSupporter(me);
+  const lifetime = active && !!me.supporter?.lifetime;
+  const { data, error, loading, reload } = useApi(
+    () => lifetime ? Promise.resolve(undefined) : api<SupporterPayNowResponse>('/supporter/paynow'),
+    [lifetime],
+  );
   const [svg, setSvg] = useState('');
   const [png, setPng] = useState('');
   const [copied, setCopied] = useState<'ref' | 'msg' | null>(null);
@@ -34,8 +39,6 @@ export function SupporterScreen() {
   }, [data]);
 
   const notSetUp = error instanceof ApiRequestError && error.status === 404;
-  if (error && !notSetUp) return <ErrorState message={errorMessage(error)} onRetry={reload} />;
-  if (loading && !data && !error) return <Loading />;
 
   const amount = data?.amount ? `S$${data.amount.replace(/\.00$/, '')}` : 'S$5';
   const message = data ? `Hi,\nJust transferred you ${amount} to show my support for ChickAA\nHere is my reference code: ${data.reference}\nThank you!` : '';
@@ -49,9 +52,6 @@ export function SupporterScreen() {
       /* clipboard blocked: the text is selectable */
     }
   };
-
-  const active = isSupporter(me);
-  const lifetime = !!me.supporter?.lifetime;
 
   return (
     <div className="space-y-4">
@@ -67,14 +67,14 @@ export function SupporterScreen() {
             </p>
           </div>
         </Card>
-      ) : (
+      ) : data && !error ? (
         <Card>
           <p className="text-sm text-ink-700">
             ChickAA is a small side project by one person, so this part is a bit manual for now. Sorry it’s a little janky! If you’d like to chip in{' '}
             <b>{amount}</b> towards development and hosting, you’ll be a <b>💛 lifetime Supporter</b>. Thank you!
           </p>
         </Card>
-      )}
+      ) : null}
 
       <Card>
         <SupporterPerks mine={active} />
@@ -82,7 +82,9 @@ export function SupporterScreen() {
 
       {lifetime ? null : (
         <PaySection collapsed={active}>
-          {notSetUp || !data ? (
+          {loading ? <Loading /> : error && !notSetUp ? (
+            <ErrorState message={errorMessage(error)} onRetry={reload} />
+          ) : notSetUp || !data ? (
             <Card className="text-center text-ink-700">Supporting isn’t open just yet. Check back soon!</Card>
           ) : (
             <>
@@ -146,9 +148,9 @@ export function SupporterScreen() {
         </PaySection>
       )}
 
-      {!active && (
+      {!lifetime && (
         <ButtonLink to="/invite-friend" variant="ghost" block>
-          🎁 Or invite a friend: you both get a month as Supporter
+          🎁 Invite a friend and you both get a month after their first shared trip expense
         </ButtonLink>
       )}
     </div>

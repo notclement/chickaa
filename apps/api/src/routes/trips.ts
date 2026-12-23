@@ -11,6 +11,7 @@ import {
   type TripListResponse,
   type TripSummary,
 } from '@chickaa/contracts';
+import { requestOrigin } from '../config.ts';
 import { schema, type Db } from '@chickaa/db';
 import { and, asc, count, desc, eq, isNull, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
@@ -36,6 +37,7 @@ function toSummary(t: TripRow, myRole: Role, memberCount: number): TripSummary {
     id: t.id,
     name: t.name,
     description: t.description,
+    budget: t.budget?.toString() ?? null,
     baseCurrency: t.baseCurrency,
     startDate: t.startDate,
     endDate: t.endDate,
@@ -178,6 +180,7 @@ tripRoutes.post('/', async (c) => {
       .values({
         name: input.name,
         description: input.description || null,
+        budget: input.budget ? BigInt(input.budget) : null,
         baseCurrency: input.baseCurrency,
         startDate: input.startDate ?? null,
         endDate: input.endDate ?? null,
@@ -228,6 +231,8 @@ tripRoutes.patch('/:id', async (c) => {
       .update(trips)
       .set({
         ...(input.name !== undefined && { name: input.name }),
+        ...(input.budget !== undefined ? {budget: input.budget ? BigInt(input.budget) : null}
+          : input.baseCurrency && input.baseCurrency !== trip.baseCurrency ? {budget:null} : {}),
         ...(input.description !== undefined && { description: input.description || null }),
         ...(input.baseCurrency !== undefined && { baseCurrency: input.baseCurrency }),
         startDate,
@@ -284,7 +289,7 @@ tripRoutes.post('/:id/invitations', async (c) => {
   const res: CreatedInvitation = {
     invitation: toInvitation(inv!),
     token,
-    url: `${c.var.config.publicOrigin}/join/${token}`,
+    url: `${requestOrigin(c.var.config.publicOrigin,c.req.header('host'))}/join/${token}`,
   };
   return c.json(res, 201);
 });

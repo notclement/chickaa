@@ -85,6 +85,9 @@ export function InviteFriendScreen() {
             {data!.months}
           </b>
         </div>
+        {data!.invited>data!.months && <p className="mt-2 text-sm text-ink-700">
+          Waiting for a first shared expense · {data!.invited-data!.months}
+        </p>}
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-700">
           {me.supporter?.active ? (
             <>

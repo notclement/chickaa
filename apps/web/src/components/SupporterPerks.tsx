@@ -16,7 +16,7 @@ const PERKS: { emoji: string; title: string; detail: string; how: string }[] = [
     emoji: '📄',
     title: 'Export trips',
     detail: 'Download a trip as a spreadsheet (CSV) or a PDF summary.',
-    how: 'Open a trip → 📄 Export.',
+    how: 'Open a trip → 📄 Export → Download PDF or choose a spreadsheet.',
   },
   {
     emoji: '🧾',
@@ -25,10 +25,16 @@ const PERKS: { emoji: string; title: string; detail: string; how: string }[] = [
     how: 'Open an expense you added → 📷 Add receipt photo.',
   },
   {
+    emoji:'🍽️',
+    title:'Itemised splits · free for everyone',
+    detail:'Assign dishes and distribute tax, tips and discounts. Scanning can suggest items for you.',
+    how:'Open an expense form → Split by item. Check each line and apply the shares.',
+  },
+  {
     emoji: '✨',
-    title: 'Early access',
-    detail: 'New features open to you first, before everyone else.',
-    how: 'New features will show up for you first.',
+    title: 'Early access · Scan receipts',
+    detail: 'Read a receipt on your device and review the suggested expense details.',
+    how: 'Add or edit an expense → Scan receipt. Select the fields to apply, then review and save.',
   },
 ];
 

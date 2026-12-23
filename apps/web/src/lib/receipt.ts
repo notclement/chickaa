@@ -35,12 +35,13 @@ function receiptDate(text: string) {
 
 export function parseReceipt(text: string, fallback: CurrencyCode): Scan {
   const rows = text
+    .replace(/(?<=\p{Script=Han})[ \t]+(?=\p{Script=Han})/gu, '')
     .split(/\r?\n/)
     .map((r) => r.trim())
     .filter(Boolean);
   const currency = detectCurrency(text);
   const cur = currency ?? fallback;
-  const description = rows.find((r) => /[\p{L}]{2}/u.test(r) && !/receipt|invoice|total|tax|gst|tel\b|^\d|合计/i.test(r))?.slice(0, 80);
+  const description = rows.find((r) => /[\p{L}]{2}/u.test(r) && !/\b(receipt|invoice|total|tax|gst|tel)\b|^\d|合计/i.test(r))?.slice(0, 80);
   const result: Scan = { description, currency, date: receiptDate(text), lines: [], charges: [] };
   const totals = new Set<string>();
   for (const row of rows) {
@@ -57,16 +58,16 @@ export function parseReceipt(text: string, fallback: CurrencyCode): Scan {
     if (/sub\s*total|小计|小計/i.test(label)) continue;
     if (/\b(total|amount due|amount payable|net payable)\b|合计|总计|实付|總計|应付/i.test(label) && !/tax|gst|vat|discount|saving/i.test(label))
       totals.add(amount);
-    else if (/tax|gst|vat|tip\b|service|discount|voucher|服务费|折扣/i.test(label)) result.charges.push(row);
+    else if (/\b(tax|gst|vat|tip|service|discount|voucher)\b|服务费|折扣/i.test(label)) result.charges.push(row);
     else if (
       row !== description &&
       /[\p{L}]/u.test(label) &&
-      !/date|time|card|tel\b|order|invoice|receipt|[/:]\d/i.test(label) &&
+      !/\b(date|time|card|tel|order|invoice|receipt)\b|[/:]\d/i.test(label) &&
       (CURRENCIES[cur].decimals === 0 || /[.,]\d\d$/.test(raw))
     )
       result.lines.push({ name: label.slice(0, 60), amount });
   }
-  if (totals.size === 1 && !/refund|退款/i.test(text)) result.amount = [...totals][0];
+  if (currency && totals.size === 1 && !/refund|退款/i.test(text)) result.amount = [...totals][0];
   return result;
 }
 

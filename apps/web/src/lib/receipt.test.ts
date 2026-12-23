@@ -22,3 +22,11 @@ test('leaves uncertain fields for review', () => {
   expect(parseReceipt('TOTAL US$34.50', 'SGD').currency).toBe('USD');
   expect(parseReceipt('TOTAL EUR 1.234,56', 'SGD').amount).toBe('1234.56');
 });
+
+test('keeps merchant names containing tel or tax and leaves unknown currencies blank', () => {
+  for (const name of ['Hotel West', 'Taxi Central']) {
+    expect(parseReceipt(name+'\nLunch 12.00\nTotal SGD 12.00','SGD').description).toBe(name);
+  }
+  expect(parseReceipt('上 海 餐 厅\n合 计 CNY 30.00','SGD')).toMatchObject({description:'上海餐厅',amount:'30.00'});
+  expect(parseReceipt('Grand total GPY 4735','SGD').amount).toBeUndefined();
+});

@@ -55,7 +55,7 @@ export function ReceiptScan({
       setScan(result);
       setSelected({
         description: latest.current.description ? undefined : result.description,
-        amount: latest.current.amount ? undefined : result.amount,
+        amount: !latest.current.amount && result.currency === latest.current.currency ? result.amount : undefined,
       });
     } catch {
       if (!ac.signal.aborted) {
@@ -110,6 +110,8 @@ export function ReceiptScan({
           ) : (
             <>
               <p className="mt-3 font-bold">Review suggested fields</p>
+            {!scan.currency && <p className="text-sm text-owes">Currency unclear. Check the currency and enter the amount manually.</p>}
+            {scan.currency && scan.currency !== current.currency && <p className="text-sm text-owes">Different currency detected. Check both amount and currency.</p>}
               {(['description', 'amount', 'currency', 'date'] as const).map((key) => (
                 <label key={key} className="flex items-center gap-2 border-b border-ink-900/10 py-3 text-sm">
                   <input

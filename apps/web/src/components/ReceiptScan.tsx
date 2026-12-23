@@ -20,6 +20,8 @@ export function ReceiptScan({
   const [scan, setScan] = useState<Scan>();
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<Fields>({});
+  const latest = useRef(current);
+  latest.current = current;
   const task = useRef<AbortController | null>(null);
   useUnsavedChanges(!!photo);
   useEffect(() => {
@@ -40,16 +42,21 @@ export function ReceiptScan({
     const ac = new AbortController();
     task.current = ac;
     const timeout = setTimeout(() => {
+      if (ac.signal.aborted || task.current !== ac) return;
       ac.abort();
       setPhoto(undefined);
       setError('Scan timed out. Try a smaller image or enter the expense manually.');
     }, 60000);
+    ac.signal.addEventListener('abort', () => clearTimeout(timeout), { once: true });
     try {
       const text = await recognize(file, chinese, ac.signal);
       if (ac.signal.aborted) return;
       const result = parseReceipt(text, current.currency);
       setScan(result);
-      setSelected({ description: current.description ? undefined : result.description, amount: current.amount ? undefined : result.amount });
+      setSelected({
+        description: latest.current.description ? undefined : result.description,
+        amount: latest.current.amount ? undefined : result.amount,
+      });
     } catch {
       if (!ac.signal.aborted) {
         setPhoto(undefined);

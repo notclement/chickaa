@@ -77,6 +77,8 @@ test('owner can mark a payment as "settled another way" and the trip still reach
   await alice.getByLabel('Amount').fill('30');
   await alice.getByLabel('What was it for?').fill('Taxi');
   await alice.getByRole('button', { name: /^Save/ }).click();
+  // Wait for the save to finish before leaving the form for a different route.
+  await expect(alice.getByTestId('trip-total')).toContainText('30.00');
   await alice.goto(`${tripPath}/settle`);
   alice.once('dialog', (d) => d.accept());
   await alice.getByRole('button', { name: 'Finish trip & settle up' }).click();

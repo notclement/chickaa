@@ -289,7 +289,7 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
   const base = trip.baseCurrency;
   const foreign = f.currency !== base;
   const dirty = JSON.stringify(f) !== JSON.stringify(initial);
-  useUnsavedChanges((dirty || !!attachment) && !busy);
+  useUnsavedChanges((dirty || !!attachment || busy) && !savedId);
 
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setF((s) => ({ ...s, [k]: v }));
   const setIn = <K extends 'payerAmounts' | 'exact' | 'percents' | 'included' | 'shares'>(k: K, uid: string, v: FormState[K][string]) =>
@@ -350,6 +350,7 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     if (itemizing) return setError('Apply or discard your item split first.');
     setTriedSubmit(true);
     setError(undefined);

@@ -1,4 +1,4 @@
-import type { CreateExpenseRequest, Expense, ExpenseCategory, FxRateResponse, Member, RateChoice, SplitRequest, TripDetail } from '@chickaa/contracts';
+import type { ExpenseListResponse, CreateExpenseRequest, Expense, ExpenseCategory, FxRateResponse, Member, RateChoice, SplitRequest, TripDetail } from '@chickaa/contracts';
 import {
   buildExpense,
   CURRENCIES,
@@ -21,7 +21,7 @@ import { ReceiptScan } from '../components/ReceiptScan.tsx';
 import { canUseFeature } from '../lib/supporter.ts';
 import { compressReceipt } from '../lib/compressImage.ts';
 import { useFreshMe } from '../auth/useFreshMe.ts';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { api, ApiRequestError, errorMessage, post } from '../api/client.ts';
 import { useMe } from '../auth/AuthContext.tsx';
 import { CATEGORY } from '../lib/categories.ts';
@@ -179,7 +179,20 @@ function preview(f: FormState, members: Member[], rate: string | null, baseCurre
 
 export function NewExpenseScreen() {
   const { id } = useParams();
-  return <ExpenseFormLoader tripId={id!} />;
+  const [params]=useSearchParams();
+  const repeat=params.get('repeat');
+  const [source,setSource]=useState<Expense>();
+  const [error,setError]=useState<unknown>();
+  useEffect(()=>{
+    if(!repeat)return;
+    let current=true;
+    api<Expense>('/expenses/'+encodeURIComponent(repeat)).then(e=>{if(current)setSource(e)},err=>{if(current)setError(err)});
+    return ()=>{current=false};
+  },[repeat]);
+  if(repeat&&error)return <ErrorState message={errorMessage(error)}/>;
+  if(repeat&&source?.id!==repeat)return <Loading/>;
+  if(repeat&&source&&(source.deleted||source.tripId!==id))return <ErrorState message="Choose an active expense from this trip."/>;
+  return <ExpenseFormLoader key={repeat??id} tripId={id!} repeat={repeat?source:undefined} />;
 }
 
 export function EditExpenseScreen() {
@@ -195,15 +208,15 @@ export function EditExpenseScreen() {
   return <ExpenseFormLoader tripId={expense.tripId} existing={expense} />;
 }
 
-function ExpenseFormLoader({ tripId, existing }: { tripId: string; existing?: Expense }) {
+function ExpenseFormLoader({ tripId, existing, repeat }: { tripId: string; existing?: Expense; repeat?: Expense }) {
   const { trip, error, reload } = useTrip(tripId);
   if (error) return <ErrorState message={errorMessage(error)} onRetry={reload} />;
   if (!trip) return <Loading />;
   if (trip.status !== 'active') return <ErrorState message="This trip is completed, so expenses can’t be changed." />;
-  return <ExpenseForm trip={trip} existing={existing} />;
+  return <ExpenseForm repeat={repeat} trip={trip} existing={existing} />;
 }
 
-function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense }) {
+function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: Expense; repeat?: Expense }) {
   const me = useMe();
   const navigate = useNavigate();
   useFreshMe();
@@ -212,8 +225,16 @@ function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense 
   const [attachment,setAttachment] = useState<File>();
   const [savedId,setSavedId] = useState<string>();
   const [clientId] = useState(() => crypto.randomUUID());
-  const initial = useMemo(() => initialState(trip, me.id, existing), [trip, me.id, existing]);
+  const initial = useMemo(() => {
+    const state=initialState(trip, me.id, existing??repeat);
+    return repeat?{...state,date:todayLocal(),rateMode:'auto' as const,manualRate:''}:state;
+  }, [trip, me.id, existing, repeat]);
+  const [duplicate,setDuplicate]=useState<Expense>();
+  const [ack,setAck]=useState('');
+
   const [f, setF] = useState<FormState>(initial);
+  const fingerprint=JSON.stringify([f.amount,f.currency,f.date,f.description.trim().toLowerCase()]);
+  useEffect(()=>{setDuplicate(undefined);setAck('')},[fingerprint]);
   const [suggestion, setSuggestion] = useState<FxRateResponse | null>(null);
   const [rateError, setRateError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -282,6 +303,12 @@ function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense 
     if (rateSuspicious && !rateConfirmed) return setError('Please confirm the exchange rate (it’s very different from the rate for that date).');
     setBusy(true);
     try {
+      if (!existing && !uncertain && ack!==fingerprint) {
+        const {expenses}=await api<ExpenseListResponse>('/trips/'+trip.id+'/expenses');
+        const match=expenses.find(row=>row.clientId!==clientId && row.currency===f.currency && row.expenseDate===f.date
+          && BigInt(row.amount)===pv.total && row.description.trim().toLowerCase()===f.description.trim().toLowerCase());
+        if(match){setDuplicate(match);setBusy(false);return;}
+      }
       const req = toRequest(f, trip.members, suggestion, base, rateSuspicious && rateConfirmed);
       let saved: Expense;
       if (existing) {
@@ -329,6 +356,7 @@ function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense 
   return (
     <>
       <ScreenTitle title={existing ? 'Edit expense' : 'Add expense'} subtitle={trip.name} back={existing ? `/expenses/${existing.id}` : `/trips/${trip.id}`} />
+      {repeat&&<p className="mb-3 text-sm">New copy with today’s date. Check the payers, split and current rate before saving.</p>}
       {!busy && !itemizing && canUseFeature('receiptScan',me) && <ReceiptScan current={f} hasPhoto={!!existing?.receiptVersion} onApply={(r,photo)=>{
         setScan(r); setAttachment(photo);
         setRateConfirmed(false);
@@ -550,6 +578,12 @@ function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense 
         </Card>
 
         {triedSubmit && !pv.ok && pv.error && <FormError message={pv.error} />}
+        {duplicate&&<Card>
+          <p role="alert" className="font-bold">Possible duplicate expense</p>
+          <a className="underline" href={'/expenses/'+duplicate.id} target="_blank" rel="noreferrer">{duplicate.description} · {money(duplicate.amount,duplicate.currency)}</a>
+          <p className="my-2 text-sm">The description, date and amount match. Is this a separate purchase?</p>
+          <Button type="button" variant="secondary" onClick={()=>{setAck(fingerprint);setDuplicate(undefined)}}>Yes, allow another</Button>
+        </Card>}
         <FormError message={error} />
         {conflict && existing && (
           <Button type="button" variant="secondary" block onClick={() => window.location.reload()}>

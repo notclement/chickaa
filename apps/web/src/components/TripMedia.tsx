@@ -1,16 +1,14 @@
+import { Batch } from './Batch.tsx';
 import { tr } from '../lib/language.ts';
 import { useState } from 'react';
-import { useMe } from '../auth/AuthContext.tsx';
 import { api, errorMessage, del } from '../api/client.ts';
 import { compressReceipt } from '../lib/compressImage.ts';
 import { readSplitwise } from '../lib/splitwise.ts';
 import type { TripDetail, Expense } from '@chickaa/contracts';
 import { Button, FormError } from '../ui/index.tsx';
-import { Link } from 'react-router';
 
 export function TripMedia({ trip, list, refresh }: { trip: TripDetail; list: Expense[]; refresh: () => void }) {
-  const me = useMe(),
-    path = '/trips/' + trip.id + '/cover';
+  const path = '/trips/' + trip.id + '/cover';
   const [rows, setRows] = useState<(ReturnType<typeof readSplitwise>[number] & { clientId: string })[]>([]);
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
@@ -39,6 +37,48 @@ export function TripMedia({ trip, list, refresh }: { trip: TripDetail; list: Exp
       setError(errorMessage(e));
     }
   };
+  async function preset(name: string) {
+    if (version && !confirm('Replace the shared trip cover?')) return;
+    setBusy(true);
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200;
+      canvas.height = 480;
+      const ctx = canvas.getContext('2d')!;
+      const pic = new Image();
+      pic.src = '/icons/' + name + '-512.png';
+      await pic.decode();
+      const grad = ctx.createLinearGradient(0, 0, 1200, 440);
+      grad.addColorStop(0, name === 'lagoon' ? '#082b42' : name === 'berry' ? '#4b1940' : '#702349');
+      grad.addColorStop(1, name === 'lagoon' ? '#36b7bb' : name === 'berry' ? '#ce719b' : '#ff944d');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1200, 480);
+      ctx.fillStyle = '#fff2';
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath();
+        ctx.arc(i * 260, 470, 110 + i * 22, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 32px system-ui';
+      ctx.fillText('ChickAA   /   TRAVEL', 150, 195);
+      ctx.font = 'bold 70px system-ui';
+      ctx.fillText(trip.name, 150, 292, 520);
+      ctx.translate(885, 240);
+      ctx.rotate(0.12);
+      ctx.drawImage(pic, -135, -135, 270, 270);
+      const file = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.88));
+      if (!file) throw Error('Canvas unavailable');
+      const res = await api<{ version: string }>(path, { method: 'PUT', body: file });
+      setVersion(res.version);
+      setError('');
+      refresh();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
   async function save() {
     setBusy(true);
     setError('');
@@ -60,13 +100,23 @@ export function TripMedia({ trip, list, refresh }: { trip: TripDetail; list: Exp
       {version && (
         <img className="h-40 w-full rounded-3xl object-cover" src={'/api/v1' + path + '?v=' + version} alt="Trip cover" />
       )}
+      {trip.status === 'active' && <Batch trip={trip} list={list} refresh={refresh} />}
       {owner && (
         <details className="text-sm">
           <summary className="cursor-pointer py-2 font-semibold text-tangerine-600">
-            {tr('Cover photo & Splitwise import · Supporter')}
+            {tr('Cover photo & Splitwise import')}
           </summary>
-          {me.supporter.active ? (
+          {
             <fieldset className="space-y-3 rounded-2xl bg-white p-4" disabled={busy}>
+              <p>Choose a cover or upload your own</p>
+              <div className="flex gap-2">
+                {['lagoon', 'berry', 'sunset'].map((n) => (
+                  <button key={n} className="rounded-xl bg-cream p-2 capitalize" onClick={() => void preset(n)}>
+                    <img className="mx-auto size-12" src={'/icons/' + n + '-192.png'} alt="" />
+                    {n} cover
+                  </button>
+                ))}
+              </div>
               <label className="block">
                 Trip cover visible to all members
                 <input
@@ -123,11 +173,7 @@ export function TripMedia({ trip, list, refresh }: { trip: TripDetail; list: Exp
                 </Button>
               )}
             </fieldset>
-          ) : (
-            <Link to="/supporter" className="underline">
-              See Supporter features
-            </Link>
-          )}
+          }
           {version && (
             <Button
               variant="ghost"

@@ -93,7 +93,7 @@ Account → **💛 Support**. It's a small one-person project, so this is a bit 
 1. Scan the PayNow QR (S$5) from another phone, or tap **Save QR** and upload it in your bank app's Scan QR. Your reference (`CHICKAA-…`) is already in it.
 2. Tap **Message @mashpotatas on Telegram**; the message with your reference is filled in. Your 💛 lifetime Supporter badge is switched on once the payment is seen.
 
-## Supporter extras
+## Free reports and receipts
 - **Trip recap** (trip screen → 📊): where the money went, who paid vs who used, day by day, and fun facts.
 - **Export** (trip screen → 📄): download the expenses or balances as a spreadsheet (CSV), tap **Download PDF** for a paginated summary, or use **Print / Save as PDF**. On iPhone: Share → Print, then share the preview as a PDF.
 - **Receipt photos** (open an expense you added → 📷 Add receipt photo): attach a photo of the receipt to that expense, shrunk on your phone first. Everyone in the trip can see it. It doesn't read the receipt or create the expense for you.
@@ -106,7 +106,7 @@ Account → **💛 Support**. It's a small one-person project, so this is a bit 
 - Set a **Trip budget** in Settings or on creation. Clear it to remove the target. The trip shows spending against this amount.
 - Open **Settlement reminder** on an outstanding transfer to review, copy or share a message. Sending is up to you.
 
-Not a Supporter? The extras show a 💛 and take you to the Supporter page.
+Everyone gets one receipt photo per expense. Supporters get up to five and a badge. The [feature guide](RELEASE-1.21.md) explains gifting, batch entry, planning and personalisation.
 
 ## Invite a friend
 Account → **🎁 Invite a friend** shows your personal link. Share it; when a friend signs up with it and then adds their first expense in a trip with someone, you **both get 1 month as 💛 Supporter**. Each extra friend adds another month (up to 12 months ahead). Supporters help keep the app free.
@@ -147,4 +147,4 @@ Only you and people you share a trip with.
 
 ## New tools and access
 
-Open **Compare free & Supporter features** on the welcome page or see the [version guide](RELEASE-1.20.md).
+Open **Compare free & Supporter features** on the welcome page or see the [version guide](RELEASE-1.21.md).

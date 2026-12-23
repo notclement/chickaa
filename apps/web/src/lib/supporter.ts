@@ -9,7 +9,7 @@ export function isSupporter(u: Pick<User, 'supporter'> | null | undefined): bool
  * Early access: a feature listed here is visible to Supporters straight away and to everyone
  * from `openToAllOn` (YYYY-MM-DD). Add the next new feature here to give Supporters a head start.
  */
-export const EARLY_ACCESS: Record<string, { openToAllOn?: string }> = { receiptScan: {} };
+export const EARLY_ACCESS: Record<string, { openToAllOn?: string }> = {};
 
 export function canUseFeature(name: string, u: Pick<User, 'supporter'> | null | undefined, today = new Date().toISOString().slice(0, 10)): boolean {
   const f = EARLY_ACCESS[name];

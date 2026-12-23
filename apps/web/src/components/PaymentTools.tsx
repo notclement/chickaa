@@ -153,9 +153,9 @@ export function PaymentTools({ t, receive, act }: Props) {
       {t.id && (payer || t.toUserId === me.id) && (
         <>
           <p>Payment screenshot · visible only to the sender and recipient. Hide account details first.</p>
-          {payer && me.supporter.active && (
+          {payer && (
             <label>
-              Attach screenshot · Supporter
+              Attach screenshot
               <input
                 type="file"
                 accept="image/*"
@@ -173,7 +173,7 @@ export function PaymentTools({ t, receive, act }: Props) {
               />
             </label>
           )}
-          {payer && !me.supporter.active && <p>Supporters can attach a payment screenshot.</p>}
+
           <Button
             variant="ghost"
             onClick={async () => {

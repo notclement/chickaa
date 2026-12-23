@@ -57,7 +57,7 @@ test('language choice persists and compares access before sign-up', async ({ pag
   await page.getByRole('button', { name: '中文' }).click();
   await expect(page.getByRole('heading', { name: /一起旅行/ })).toBeVisible();
   await page.getByText('比较免费版和支持者功能').click();
-  await expect(page.getByText('所有人免费使用')).toBeVisible();
+  await expect(page.getByRole('columnheader',{name:/免费/})).toBeVisible();
   await page.getByRole('link', { name: '登录' }).click();
   await expect(page.getByLabel('密码', { exact: true })).toBeVisible();
   await page.reload();
@@ -93,7 +93,7 @@ test('shared bill balances only after both members select and creator saves', as
   await bobCtx.close();
 });
 
-test('push key persists and free members cannot create paid groups', async ({ page, browser }) => {
+test('push key persists and free members can create groups', async ({ page, browser }) => {
   const { bobCtx, tripUrl } = await tripWithTwo(page, browser);
   const getKey = async () => (await (await page.request.get('/api/v1/options/push')).json()).key;
   const key = await getKey();
@@ -106,7 +106,7 @@ test('push key persists and free members cannot create paid groups', async ({ pa
       headers: { 'X-Requested-With': 'chickaa', Origin: new URL(tripUrl).origin },
     });
   expect((await submit({ op: 'wallet', amount: '1', note: 'deposit', spend: false })).status()).toBe(200);
-  expect((await submit({ op: 'group', title: 'Friends', members: [id] })).status()).toBe(403);
+  expect((await submit({ op: 'group', title: 'Friends', members: [(await (await page.request.get('/api/v1/auth/me')).json()).user.id] })).status()).toBe(200);
   await bobCtx.close();
 });
 

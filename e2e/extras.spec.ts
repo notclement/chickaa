@@ -28,7 +28,7 @@ async function adminApi(browser: Browser) {
   return { call, close: () => ctx.close() };
 }
 
-test('Supporter extras: recap, export (CSV + printable PDF) and receipt photos, locked for everyone else', async ({ page, browser }) => {
+test('Free recap and extra Supporter storage', async ({ page, browser }) => {
   const { alice, bobCtx, tripUrl } = await tripWithTwo(page, browser);
   const tripPath = new URL(tripUrl).pathname;
   await alice
@@ -40,9 +40,8 @@ test('Supporter extras: recap, export (CSV + printable PDF) and receipt photos, 
   await alice.getByRole('button', { name: /^Save/ }).click();
   await expect(alice.getByTestId('trip-total')).toBeVisible();
 
-  // Not a Supporter yet: the extras show a lock.
-  await alice.getByRole('link', { name: /Trip recap/ }).click();
-  await expect(alice.getByTestId('supporter-lock')).toContainText('Trip recap');
+    await alice.getByRole('link', { name: /Trip recap/ }).click();
+  await expect(alice.getByTestId('recap')).toBeVisible();
 
   // The admin makes Alice a Supporter.
   const admin = await adminApi(browser);
@@ -65,7 +64,7 @@ test('Supporter extras: recap, export (CSV + printable PDF) and receipt photos, 
   await alice.getByRole('link', { name: '💛 Your extras' }).click();
   await expect(alice.getByRole('heading', { name: 'You’re a Supporter 💛' })).toBeVisible();
   await expect(alice.getByTestId('supporter-perks')).toContainText('Your Supporter extras');
-  await expect(alice.getByTestId('supporter-perks')).toContainText('Open an expense you added → 📷 Add receipt photo.');
+  await expect(alice.getByTestId('supporter-perks')).toContainText('five receipt photos');
   await expect(alice.getByTestId('paynow-reference')).toBeHidden(); // tucked away under “keep it for good”
 
   // Export: CSV download and the printable summary.
@@ -117,6 +116,8 @@ test('Supporter extras: recap, export (CSV + printable PDF) and receipt photos, 
   await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => Math.max(img.naturalWidth, img.naturalHeight))).toBeLessThanOrEqual(1400);
 
+  await alice.getByLabel(/Add another receipt photo/).setInputFiles({name:'page.jpg',mimeType:'image/jpeg',buffer:Buffer.from(photo,'base64')});
+  await expect(alice.getByAltText('Receipt page 2')).toBeVisible();
   // Bob (not a Supporter) can see the receipt.
   const bob = bobCtx.pages()[0]!;
   await bob.goto(alice.url());
@@ -127,10 +128,7 @@ test('Supporter extras: recap, export (CSV + printable PDF) and receipt photos, 
 test('Scan receipt on device and review before save', async ({ page, browser }) => {
   test.setTimeout(90000);
   const { bobCtx } = await tripWithTwo(page, browser);
-  const admin = await adminApi(browser);
-  const me = await page.evaluate(async () => (await (await fetch('/api/v1/auth/me')).json()).user);
-  expect((await admin.call('POST', '/admin/users/' + me.id + '/supporter', { action: 'month' })).status).toBe(200);
-  await admin.close();
+
   await page
     .getByRole('link', { name: /Add expense/ })
     .first()
@@ -161,14 +159,11 @@ test('Scan receipt on device and review before save', async ({ page, browser }) 
   await expect(page.getByTestId('trip-total')).toContainText('40.00');
   await bobCtx.close();
 });
-test('Supporter imports, templates, personal budget and group permissions',async({page,browser})=>{
+test('Free imports, templates, personal budget and group permissions',async({page,browser})=>{
  const {bob,bobCtx,tripUrl}=await tripWithTwo(page,browser);
- const admin=await adminApi(browser);
- const me=await page.evaluate(async()=> (await (await fetch('/api/v1/auth/me')).json()).user);
- expect((await admin.call('POST','/admin/users/'+me.id+'/supporter',{action:'month'})).status).toBe(200);
- await admin.close();
+
  await page.reload();
- await page.getByText('Cover photo & Splitwise import · Supporter').click();
+ await page.getByText('Cover photo & Splitwise import').click();
  await page.getByLabel(/Splitwise CSV ·/).setInputFiles({name:'lunch.csv',mimeType:'text/csv',buffer:Buffer.from('Date,Description,Category,Cost,Currency,Alice,Bob\n2026-01-01,Lunch,Food,20.00,SGD,10,-10')});
  await expect(page.getByText(/Alice paid SGD 20/)).toBeVisible();
  await page.getByRole('button',{name:'Import 1 expenses'}).click();
@@ -187,7 +182,6 @@ test('Supporter imports, templates, personal budget and group permissions',async
  await bob.goto(tripUrl);
  await bob.getByText('Group tools & activity').click();
  await bob.getByText(/Saved groups ·/).click();
- await expect(bob.getByText('Explore Supporter')).toBeVisible();
- await expect(bob.getByRole('button',{name:'Save group'})).toHaveCount(0);
+ await expect(bob.getByRole('button',{name:'Save group'})).toBeVisible();
  await bobCtx.close();
 });

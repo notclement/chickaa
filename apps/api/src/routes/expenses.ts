@@ -378,10 +378,9 @@ tripExpenseRoutes.post('/:id/expenses', async (c) => {
   const db = c.var.db;
   const tripId = uuidParam(c, 'id');
   const { trip } = await membership(db, tripId, me.id);
-  if(c.req.header('X-Import')&&(!me.supporter.active||me.id!==trip.createdBy))throw forbidden('Imports require the trip owner to have Supporter access.');
+  if(c.req.header('X-Import')&&me.id!==trip.createdBy)throw forbidden('Only the trip owner can import.');
   const queued=c.req.header('X-Queued-User');
   if(queued&&queued!==me.id)throw forbidden('Sign in with the account that created this entry.');
-  if(c.req.header('X-Recurring')&&!me.supporter.active)throw forbidden('Recurring expenses require Supporter access.');
   const input = await body(c, CreateExpenseRequest);
   const { clientId, ...fields } = input;
   const payloadHash = sha256(stableStringify(fields));
@@ -788,12 +787,11 @@ expenseRoutes.get('/:id/revisions', async (c) => {
   return c.json(res);
 });
 
-// ---------- receipt photos (a Supporter extra) ----------
+// ---------- receipt photos ----------
 
 /**
  * PUT /expenses/:id/receipt — attach or replace the photo (raw JPEG/WebP body, ≤ RECEIPT_MAX_BYTES;
- * the browser shrinks it first). Whoever can edit the expense, and only 💛 Supporters, since the
- * photos are what cost storage. Doesn't touch the money, so it works on finished trips too.
+ * the browser shrinks it first). Anyone who can edit an expense can add the first photo. Doesn't touch the money, so it works on finished trips too.
  */
 expenseRoutes.put('/:id/receipt', async (c) => {
   const me = currentUser(c);
@@ -802,7 +800,6 @@ expenseRoutes.put('/:id/receipt', async (c) => {
   const { expense, role } = await expenseForMember(db, id, me.id);
   if (expense.deletedAt) throw new HttpError(409, 'DELETED', 'This expense was deleted');
   if (!canEdit(expense, role, me.id)) throw forbidden('Only whoever added this expense, or the trip owner, can add its receipt');
-  if (!me.supporter.active) throw new HttpError(403, 'SUPPORTER_ONLY', 'Receipt photos are a 💛 Supporter extra.');
   await rateLimit(db, `receipt:user:${me.id}`, 60, 60 * 60);
   const declared = Number(c.req.header('content-length') ?? 0);
   if (declared > RECEIPT_MAX_BYTES) {
@@ -853,7 +850,39 @@ expenseRoutes.get('/:id/receipt', async (c) => {
   if (!r) throw notFound('No receipt');
   return c.body(new Uint8Array(r.image), 200, {
     'Content-Type': r.type,
-    'Cache-Control': 'private, max-age=31536000, immutable',
+    'Cache-Control': 'private, no-store',
     'Content-Disposition': 'inline',
   });
+});
+
+const pages=schema.receiptPages;
+expenseRoutes.get('/:id/pages',async c=>{
+ const id=uuidParam(c,'id');
+ await expenseForViewer(c.var.db,id,currentUser(c));
+ return c.json((await c.var.db.select({page:pages.page}).from(pages).where(eq(pages.expenseId,id))).map(p=>p.page).sort());
+});
+expenseRoutes.on(['GET','PUT','DELETE'],'/:id/receipt/:page',async c=>{
+ const me=currentUser(c),db=c.var.db,id=uuidParam(c,'id'),page=Number(c.req.param('page'));
+ if(!Number.isInteger(page)||page<2||page>5)throw notFound();
+ const where=and(eq(pages.expenseId,id),eq(pages.page,page));
+ if(c.req.method==='GET'){
+   await expenseForViewer(db,id,me);
+   const [row]=await db.select().from(pages).where(where);
+   if(!row)throw notFound();
+   return c.body(new Uint8Array(row.image),200,{'Content-Type':row.mime,'Cache-Control':'private, no-store'});
+ }
+ const {expense,role}=await expenseForMember(db,id,me.id);
+ if(!canEdit(expense,role,me.id)||expense.deletedAt)throw forbidden();
+ if(c.req.method==='DELETE'){
+   await db.delete(pages).where(where);
+   return c.json({ok:true});
+ }
+ if(!me.supporter.active)throw new HttpError(403,'SUPPORTER_ONLY','Additional receipt pages require Supporter storage.');
+ if(!expense.receiptVersion)throw new HttpError(409,'CONFLICT','Attach the first page first.');
+ await rateLimit(db,'receipt:user:'+me.id,60,3600);
+ const image=Buffer.from(await c.req.arrayBuffer()),mime=sniffImage(image);
+ if(!mime||image.length>RECEIPT_MAX_BYTES)throw new HttpError(400,'VALIDATION','Use a JPEG or WebP up to 300 KB.');
+ const [saved]=await db.insert(pages).values({expenseId:id,page,image,mime}).onConflictDoNothing().returning({page:pages.page});
+ if(!saved)throw new HttpError(409,'CONFLICT','Page already attached. Refresh the expense.');
+ return c.json({page});
 });

@@ -60,7 +60,7 @@ export function createApp({ config, db, pingDb, fx = frankfurter() }: AppDeps) {
   const tooLarge = (c: Context) => c.json({ error: { code: 'TOO_LARGE', message: 'Request too large' } }, 413, { Connection: 'close' });
   const smallBodies = bodyLimit({ maxSize: 64 * 1024, onError: tooLarge }); // close: an unread body corrupts the next request (B6)
   const receiptBodies = bodyLimit({ maxSize: RECEIPT_MAX_BYTES + 1024, onError: tooLarge });
-  api.use('*', (c, next) => (c.req.method === 'PUT' && /^\/api\/v1\/(?:expenses\/[^/]+\/receipt|settlements\/[^/]+\/proof|trips\/[^/]+\/cover)$/.test(c.req.path) ? receiptBodies : smallBodies)(c, next));
+  api.use('*', (c, next) => (c.req.method === 'PUT' && /^\/api\/v1\/(?:expenses\/[^/]+\/receipt(?:\/[2-5])?|settlements\/[^/]+\/proof|trips\/[^/]+\/cover)$/.test(c.req.path) ? receiptBodies : smallBodies)(c, next));
 
   /** Keep-alive target for uptime pingers: never touches the database, so Neon can still sleep. */
   api.get('/ping', (c) => c.text('pong'));

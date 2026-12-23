@@ -134,6 +134,13 @@
       "when": 1798027204000,
       "tag": "0018_trip_covers",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798038000000,
+      "tag": "0019_receipt_pages",
+      "breakpoints": true
     }
   ]
 }

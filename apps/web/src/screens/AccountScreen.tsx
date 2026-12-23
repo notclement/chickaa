@@ -1,4 +1,4 @@
-import {tr} from '../lib/language.ts';
+import { tr } from '../lib/language.ts';
 import { DisplayName } from '@chickaa/contracts';
 import type { AuthWithRecoveryResponse, MeResponse } from '@chickaa/contracts';
 import { useState, type FormEvent } from 'react';
@@ -6,7 +6,8 @@ import { useNavigate } from 'react-router';
 import { ApiRequestError, errorMessage, patch, post } from '../api/client.ts';
 import { useAuth, useMe } from '../auth/AuthContext.tsx';
 import { RecoveryCodePanel } from '../auth/RecoveryCodePanel.tsx';
-import {Device} from '../components/Device.tsx';
+import { StylePicker } from '../components/StylePicker.tsx';
+import { Device } from '../components/Device.tsx';
 import { AppStatusCard } from '../components/AppStatusCard.tsx';
 import { MadeBy } from '../components/MadeBy.tsx';
 import { SupporterBadge, supporterUntilText } from '../components/SupporterBadge.tsx';
@@ -26,7 +27,7 @@ export function AccountScreen() {
 
   return (
     <div className="space-y-4">
-      <ScreenTitle title={tr("Account")} back="/" />
+      <ScreenTitle title={tr('Account')} back="/" />
       <Card className="flex items-center gap-3 !p-4">
         <Avatar name={me.displayName} id={me.id} />
         <div>
@@ -34,19 +35,27 @@ export function AccountScreen() {
             {me.displayName} <SupporterBadge supporter={me.supporter} />
           </div>
           <div className="text-sm text-ink-500">
-            {tr("User ID")} <b>@{me.username}</b> · can’t be changed
+            {tr('User ID')} <b>@{me.username}</b> · can’t be changed
           </div>
           <div className="text-xs text-ink-500">Your display name (below) is what friends see; change it any time.</div>
         </div>
       </Card>
       {isSupporter(me) && (
-        <Link to="/supporter" className="flex items-center gap-3 rounded-3xl bg-sun-300/40 p-4 ring-1 ring-sun-300" data-testid="supporter-tier">
+        <Link
+          to="/supporter"
+          className="flex items-center gap-3 rounded-3xl bg-sun-300/40 p-4 ring-1 ring-sun-300"
+          data-testid="supporter-tier"
+        >
           <span aria-hidden className="text-2xl">
             💛
           </span>
           <span className="flex-1">
-            <span className="block font-bold">Supporter {me.supporter.lifetime ? '· for life' : supporterUntilText(me.supporter)}</span>
-            <span className="block text-sm text-ink-700">Trip recap, export, receipt photos and early access are on.</span>
+            <span className="block font-bold">
+              Supporter {me.supporter.lifetime ? '· for life' : supporterUntilText(me.supporter)}
+            </span>
+            <span className="block text-sm text-ink-700">
+              Your badge and storage for up to five receipt photos per expense are active.
+            </span>
           </span>
           <span aria-hidden className="text-ink-500">
             ›
@@ -55,10 +64,10 @@ export function AccountScreen() {
       )}
       <div className="grid grid-cols-2 gap-2">
         <ButtonLink to="/supporter" variant="secondary" block>
-          {isSupporter(me) ? tr("💛 Your extras") : tr("💛 Support")}
+          {isSupporter(me) ? tr('💛 Your extras') : tr('💛 Support')}
         </ButtonLink>
         <ButtonLink to="/invite-friend" variant="secondary" block>
-          {tr("🎁 Invite a friend")}
+          {tr('🎁 Invite a friend')}
         </ButtonLink>
       </div>
       {me.isAdmin && (
@@ -66,8 +75,11 @@ export function AccountScreen() {
           🛡️ Admin: trips &amp; users
         </ButtonLink>
       )}
-      <Link to="/supporter" className="block py-2 text-center text-sm font-semibold text-tangerine-600">{tr("Compare free & Supporter features")}</Link>
-      <Device/>
+      <Link to="/supporter" className="block py-2 text-center text-sm font-semibold text-tangerine-600">
+        {tr('Compare free & Supporter features')}
+      </Link>
+      <StylePicker />
+      <Device />
       <ProfilePhotoCard />
       <DisplayNameCard />
       <PasswordCard />
@@ -80,12 +92,18 @@ export function AccountScreen() {
         loading={busy}
         onClick={async () => {
           setBusy(true);
-          if(Object.keys(localStorage).some(k=>k.startsWith('chickaa.user.outbox.'))&&!confirm('Signing out clears scheduled and unsynced expenses. Continue?')){setBusy(false);return}
+          if (
+            Object.keys(localStorage).some((k) => k.startsWith('chickaa.user.outbox.')) &&
+            !confirm('Signing out clears scheduled and unsynced expenses. Continue?')
+          ) {
+            setBusy(false);
+            return;
+          }
           navigate('/', { replace: true });
           await logout();
         }}
       >
-        {tr("Log out")}
+        {tr('Log out')}
       </Button>
       <MadeBy className="pt-2" />
     </div>
@@ -119,7 +137,7 @@ function DisplayNameCard() {
     <Card>
       <form onSubmit={submit} className="space-y-3">
         <TextField
-          label={tr("Display name")}
+          label={tr('Display name')}
           hint="What friends see on trips: letters and numbers only. Your user ID stays the same."
           value={name}
           onChange={(e) => (setName(e.target.value), setMsg(undefined))}
@@ -127,7 +145,12 @@ function DisplayNameCard() {
           maxLength={40}
         />
         <FormError message={error} />
-        <Button type="submit" variant="secondary" loading={busy} disabled={!name.trim() || name === me.displayName || !!displayNameProblem(name)}>
+        <Button
+          type="submit"
+          variant="secondary"
+          loading={busy}
+          disabled={!name.trim() || name === me.displayName || !!displayNameProblem(name)}
+        >
           {msg ?? 'Save name'}
         </Button>
       </form>
@@ -146,7 +169,7 @@ function PasswordCard() {
   if (!open) {
     return (
       <Button variant="secondary" block onClick={() => setOpen(true)}>
-        {done ? '✓ Password changed' : tr("Change password")}
+        {done ? '✓ Password changed' : tr('Change password')}
       </Button>
     );
   }
@@ -171,9 +194,9 @@ function PasswordCard() {
   return (
     <Card>
       <form onSubmit={submit} className="space-y-3">
-        <h2 className="font-bold">{tr("Change password")}</h2>
+        <h2 className="font-bold">{tr('Change password')}</h2>
         <TextField
-          label={tr("Current password")}
+          label={tr('Current password')}
           type="password"
           autoComplete="current-password"
           value={form.currentPassword}
@@ -181,7 +204,7 @@ function PasswordCard() {
           error={fields.currentPassword}
         />
         <TextField
-          label={tr("New password")}
+          label={tr('New password')}
           type="password"
           autoComplete="new-password"
           hint="At least 8 characters. Other devices will be signed out."
@@ -192,7 +215,7 @@ function PasswordCard() {
         <FormError message={error} />
         <div className="grid grid-cols-2 gap-2">
           <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
-            {tr("Cancel")}
+            {tr('Cancel')}
           </Button>
           <Button type="submit" loading={busy} disabled={!form.currentPassword || !form.newPassword}>
             Change
@@ -237,13 +260,19 @@ function RecoveryCard() {
   return (
     <Card>
       <form onSubmit={submit} className="space-y-3">
-        <h2 className="font-bold">{tr("New recovery code")}</h2>
+        <h2 className="font-bold">{tr('New recovery code')}</h2>
         <p className="text-sm text-ink-700">Lost your recovery code? Make a new one. The old one stops working.</p>
-        <TextField label={tr("Password")} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <TextField
+          label={tr('Password')}
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
         <FormError message={error} />
         <div className="grid grid-cols-2 gap-2">
           <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
-            {tr("Cancel")}
+            {tr('Cancel')}
           </Button>
           <Button type="submit" loading={busy} disabled={!password}>
             Create

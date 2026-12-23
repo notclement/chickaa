@@ -314,7 +314,6 @@ transferRoutes.on(['PUT','GET','DELETE'],'/:id/proof',async c=>{
  }
  if(!payer)throw forbidden();
  if(c.req.method==='DELETE'){await db.delete(proof).where(eq(proof.settlementId,id));return c.json({ok:true})}
- if(!me.supporter.active)throw forbidden('Uploading proof requires Supporter access.');
  const image=Buffer.from(await c.req.arrayBuffer()),mime=sniffImage(image);
  if(!mime||image.length>300*1024)throw new HttpError(400,'VALIDATION','Use a JPEG or WebP up to 300 KB.');
  await db.insert(proof).values({settlementId:id,image,mime}).onConflictDoUpdate({target:proof.settlementId,set:{image,mime}});

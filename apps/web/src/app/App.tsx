@@ -28,7 +28,7 @@ import { InviteScreen } from "../screens/InviteScreen.tsx";
 import { InviteFriendScreen } from "../screens/InviteFriendScreen.tsx";
 import { ReferralLanding } from "../screens/ReferralLanding.tsx";
 import { SupporterScreen } from "../screens/SupporterScreen.tsx";
-// Supporter extras load on demand, so the main app stays as small as before.
+// Recap and export load on demand, so the main app stays as small as before.
 const RecapScreen = lazy(() =>
   import("../screens/RecapScreen.tsx").then((m) => ({
     default: m.RecapScreen,

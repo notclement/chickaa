@@ -7,7 +7,7 @@ const jpeg = (size: number) => {
   return { bytes: b, type: 'image/jpeg' };
 };
 
-describe.skipIf(!TEST_DB_URL)('receipt photos (Supporter extra)', () => {
+describe.skipIf(!TEST_DB_URL)('free and extra receipt storage', () => {
   beforeEach(resetDb);
 
   it('supporters attach, replace and remove; members view; others can’t', async () => {
@@ -34,16 +34,17 @@ describe.skipIf(!TEST_DB_URL)('receipt photos (Supporter extra)', () => {
     expect(e.receiptVersion).toBeNull();
     const url = `/expenses/${e.id}/receipt`;
 
-    // Not a Supporter yet.
-    const locked = await alice.c.call('PUT', url, undefined, jpeg(2000));
-    expect(locked.status).toBe(403);
-    expect(locked.body.error.code).toBe('SUPPORTER_ONLY');
-
-    await admin.post(`/admin/users/${alice.user.id}/supporter`, { action: 'month' });
-    await admin.post(`/admin/users/${bob.user.id}/supporter`, { action: 'month' });
     const up = await alice.c.call('PUT', url, undefined, jpeg(150 * 1024));
     expect(up.status).toBe(200);
     expect(up.body.receiptVersion).toBe(1);
+    expect((await alice.c.call('PUT', url+'/2', undefined, jpeg(2000))).status).toBe(403);
+    await admin.post('/admin/users/'+alice.user.id+'/supporter', { action:'month' });
+    expect((await alice.c.call('PUT', url+'/2', undefined, jpeg(2000))).status).toBe(200);
+    expect((await alice.c.call('PUT', url+'/2', undefined, jpeg(2000))).status).toBe(409);
+    expect((await alice.c.call('PUT', url+'/6', undefined, jpeg(2000))).status).toBe(404);
+    expect((await bob.c.get(url+'/2')).status).toBe(200);
+    expect((await eve.c.get(url+'/2')).status).toBe(404);
+    expect((await bob.c.call('DELETE',url+'/2')).status).toBe(403);
     // Bob (member, didn't add it) can view but not change it.
     const img = await bob.c.get(`${url}?v=1`);
     expect(img.status).toBe(200);

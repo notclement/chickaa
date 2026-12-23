@@ -14,6 +14,16 @@ const { trips } = schema;
 const money = z.string().regex(/^\d{1,12}([.,]\d{1,3})?$/);
 const title = z.string().trim().min(1).max(80);
 const action = z.discriminatedUnion('op', [
+  z.object({
+    op: z.literal('plan'),
+    id: z.uuid().optional(),
+    date: z.iso.date(),
+    title,
+    estimate: money,
+    expense: z.uuid().optional(),
+    country: z.string().trim().max(60),
+  }),
+  z.object({ op: z.literal('unplan'), id: z.uuid() }),
   z.object({ op: z.literal('guest'), name: z.string().trim().min(1).max(32) }),
   z.object({ op: z.literal('group'), title, members: z.array(z.uuid()).min(1).max(100) }),
   z.object({ op: z.literal('ungroup'), id: z.uuid() }),
@@ -64,7 +74,6 @@ boardRoutes.on(['GET', 'PUT', 'DELETE'], '/:id/cover', requireAuth, async (c) =>
     await db.delete(cover).where(eq(cover.tripId, id));
     return c.json({ ok: true });
   }
-  if (!me.supporter.active) throw forbidden('Trip covers require Supporter access.');
   const image = Buffer.from(await c.req.arrayBuffer()),
     mime = sniffImage(image),
     version = crypto.randomUUID();
@@ -95,9 +104,7 @@ boardRoutes.post('/:id/board', async (c) => {
     const owner = () => {
       if (role !== 'owner') throw forbidden('Only the owner can do this.');
     };
-    const supporter = () => {
-      if (!me.supporter.active) throw forbidden('Supporter access needed.');
-    };
+
     const { tripMembers, users, expenses } = schema;
     const ids = (
       await tx
@@ -106,26 +113,62 @@ boardRoutes.post('/:id/board', async (c) => {
         .where(and(eq(tripMembers.tripId, id), isNull(tripMembers.leftAt)))
     ).map((m) => m.id);
     switch (a.op) {
+      case 'plan': {
+        if (a.id) {
+          const old = b.itinerary?.find((i) => i.id === a.id);
+          if (!old) throw conflict('This activity has changed. Reload the trip.');
+          if (old.author !== me.id) owner();
+          b.itinerary = b.itinerary?.filter((i) => i.id !== a.id);
+        }
+        if ((b.itinerary?.length ?? 0) >= 150 || !isCurrencyCode(trip.baseCurrency))
+          throw conflict('Check itinerary limit (150).');
+        let estimate = 0n;
+        try {
+          if (a.estimate !== '0') estimate = parseAmount(a.estimate, trip.baseCurrency);
+        } catch {
+          throw conflict('Check estimated cost.');
+        }
+        if (a.expense) {
+          const [linked] = await tx
+            .select({ id: expenses.id })
+            .from(expenses)
+            .where(and(eq(expenses.tripId, id), eq(expenses.id, a.expense), isNull(expenses.deletedAt)));
+          if (!linked || b.itinerary?.some((i) => i.expense === a.expense))
+            throw conflict('Use a current expense that is not yet linked.');
+        }
+        (b.itinerary ??= []).push({
+          id: crypto.randomUUID(),
+          author: me.id,
+          date: a.date,
+          title: a.title,
+          estimate: String(estimate),
+          expense: a.expense,
+          country: a.country,
+        });
+        break;
+      }
+      case 'unplan': {
+        if (b.itinerary?.find((i) => i.id === a.id)?.author !== me.id) owner();
+        b.itinerary = b.itinerary?.filter((i) => i.id !== a.id);
+        break;
+      }
       case 'guest': {
         owner();
         if (ids.length >= 100 || (b.guests?.length ?? 0) >= 30) throw conflict('Guest limit reached.');
         const guest = crypto.randomUUID();
         // A reserved, non-login identity, unique to this trip.
-        await tx
-          .insert(users)
-          .values({
-            id: guest,
-            username: 'guest:' + guest,
-            passwordHash: '!',
-            recoveryCodeHash: '!',
-            displayName: a.name + ' (guest)',
-          });
+        await tx.insert(users).values({
+          id: guest,
+          username: 'guest:' + guest,
+          passwordHash: '!',
+          recoveryCodeHash: '!',
+          displayName: a.name + ' (guest)',
+        });
         await tx.insert(tripMembers).values({ tripId: id, userId: guest });
         (b.guests ??= []).push(guest);
         break;
       }
       case 'group':
-        supporter();
         if (a.members.some((p) => !ids.includes(p)) || (b.groups?.length ?? 0) >= 30)
           throw conflict('Check the group members or remove an old group.');
         (b.groups ??= []).push({ id: crypto.randomUUID(), title: a.title, members: [...new Set(a.members)] });

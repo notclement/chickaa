@@ -1,6 +1,6 @@
 # Features
 
-What ChickAA does as of **v1.20.0**. See [PHASES.md](PHASES.md) for what's next.
+What ChickAA does as of **v1.21.0**. See [PHASES.md](PHASES.md) for what's next.
 
 ## Accounts
 - Sign up with a **display name, user ID and password**. No email or phone number.
@@ -27,7 +27,7 @@ What ChickAA does as of **v1.20.0**. See [PHASES.md](PHASES.md) for what's next.
 - Whoever added an expense, or the trip owner, can edit or delete it. Two people editing at once can't overwrite each other, and every change is kept in the expense's history.
 - Saving is safe on bad connections: tapping Save again can never create a duplicate.
 
-- **Scan receipt** in the expense form (Supporter preview) suggests fields and items on the device. Review, correct and save.
+- **Scan receipt** in the expense form suggests fields and items on the device. Review, correct and save.
 - **Split by item** for all users converts checked items and adjustments into exact shares.
 - Search descriptions, notes and payers, filter by date or missing receipt, repeat an expense and check for matching entries.
 - Owners can set a shared budget. Participants can prepare reminders for outstanding settlement transfers.
@@ -50,7 +50,7 @@ What ChickAA does as of **v1.20.0**. See [PHASES.md](PHASES.md) for what's next.
 - A **trip summary** shows total spent, each person's position before and after, and transfers confirmed.
 
 ## Supporter
-- Supporters receive the optional tools in the [feature comparison](RELEASE-1.20.md). Free members can join and settle a trip, including a trip created by a Supporter.
+- Supporters can store up to five photos per expense and receive a badge. See the [feature comparison](RELEASE-1.21.md). Free members can join and settle a trip, including a trip created by a Supporter.
 - **Become a Supporter:** one-off S$5 by PayNow (QR with your own reference), then message the developer on Telegram; the admin switches on Lifetime.
 - **Invite a friend:** your own link; once a friend has signed up with it and added their first expense in a trip with someone, you both get 1 month as Supporter (stacks, up to 12 months ahead).
 
@@ -72,7 +72,7 @@ What ChickAA does as of **v1.20.0**. See [PHASES.md](PHASES.md) for what's next.
 - "New version ready · Refresh" when an update is out. It waits while you're typing.
 - "Waking up the server…" notice when the free server is starting up.
 
-See [v1.16–1.20 access and setup](RELEASE-1.20.md) for push alerts, activity, reports and other additions.
+See [v1.16–1.20 access and setup](RELEASE-1.21.md) for push alerts, activity, reports and other additions.
 
 ## Not included (by design)
 Comments, direct payments or bank integration. The app records transfers; you make them in your own banking app.

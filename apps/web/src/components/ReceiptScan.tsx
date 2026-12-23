@@ -78,7 +78,7 @@ export function ReceiptScan({
     <Card className="mb-4">
       {!photo ? (
         <>
-          <p className="text-sm font-bold">{tr("Scan receipt · Supporter preview")}</p>
+          <p className="text-sm font-bold">{tr("Scan receipt")}</p>
           <p className="mt-1 text-xs text-ink-700">Read on this device. The first scan downloads the reader. Review before saving.</p>
           <label className="flex gap-2 py-2 text-sm">
             <input type="checkbox" checked={chinese} onChange={(e) => setChinese(e.target.checked)} /> Include simplified Chinese

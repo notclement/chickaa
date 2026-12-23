@@ -14,3 +14,8 @@ test('local PayNow payload includes exact cents', () => {
   expect(payNowAmount(qr)).toBe('20.05');
   expect(() => personalQr('999', '1.20')).toThrow();
 });
+import {exhaustion} from './travel.ts';
+test('budget exhaustion only projects within the trip',()=>{
+ expect(exhaustion(40n,100n,'2026-01-01','2026-01-08','2026-01-02')).toBe('2026-01-05');
+ expect(exhaustion(1n,100n,'2026-01-01','2026-01-08','2026-01-02')).toBeUndefined();
+});

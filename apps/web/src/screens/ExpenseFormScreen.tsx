@@ -1,4 +1,4 @@
-import {tr} from '../lib/language.ts';
+import { tr } from '../lib/language.ts';
 import type {
   ExpenseListResponse,
   CreateExpenseRequest,
@@ -26,17 +26,16 @@ import {
   type SplitInput,
 } from '@chickaa/core';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import {Link} from 'react-router';
-import {useOnline} from '../offline/useOnline.ts';
-import {queue} from '../components/Outbox.tsx';
-import {Markup} from '../components/TravelTools.tsx';
-import {Groups} from '../components/GroupTools.tsx';
-import {BillClaims} from '../components/BillClaims.tsx';
-import {dailyDates,quickEntry} from '../lib/quickEntry.ts';
+import { useOnline } from '../offline/useOnline.ts';
+import { queue } from '../components/Outbox.tsx';
+import { Markup } from '../components/TravelTools.tsx';
+import { Groups } from '../components/GroupTools.tsx';
+import { BillClaims } from '../components/BillClaims.tsx';
+import { VoiceEntry } from '../components/Voice.tsx';
+import { dailyDates, quickEntry } from '../lib/quickEntry.ts';
 import { ItemSplit } from '../components/ItemSplit.tsx';
 import type { Scan } from '../lib/receipt.ts';
 import { ReceiptScan } from '../components/ReceiptScan.tsx';
-import { canUseFeature } from '../lib/supporter.ts';
 import { compressReceipt } from '../lib/compressImage.ts';
 import { useFreshMe } from '../auth/useFreshMe.ts';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
@@ -143,7 +142,9 @@ function toRequest(
   const ids = members.map((m) => m.userId);
   const amount = normalizeAmountInput(f.amount);
   const payers = f.multiPayer
-    ? ids.filter((id) => f.payerAmounts[id]?.trim()).map((id) => ({ userId: id, amount: normalizeAmountInput(f.payerAmounts[id]!) }))
+    ? ids
+        .filter((id) => f.payerAmounts[id]?.trim())
+        .map((id) => ({ userId: id, amount: normalizeAmountInput(f.payerAmounts[id]!) }))
     : [{ userId: f.payer, amount }];
 
   let split: SplitRequest;
@@ -154,7 +155,9 @@ function toRequest(
     case 'exact':
       split = {
         type: 'exact',
-        amounts: ids.filter((id) => f.exact[id]?.trim()).map((id) => ({ userId: id, amount: normalizeAmountInput(f.exact[id]!) })),
+        amounts: ids
+          .filter((id) => f.exact[id]?.trim())
+          .map((id) => ({ userId: id, amount: normalizeAmountInput(f.exact[id]!) })),
       };
       break;
     case 'percentage':
@@ -164,13 +167,17 @@ function toRequest(
       };
       break;
     case 'shares':
-      split = { type: 'shares', shares: ids.filter((id) => (f.shares[id] ?? 0) > 0).map((id) => ({ userId: id, shares: f.shares[id]! })) };
+      split = {
+        type: 'shares',
+        shares: ids.filter((id) => (f.shares[id] ?? 0) > 0).map((id) => ({ userId: id, shares: f.shares[id]! })),
+      };
       break;
   }
 
   let rate: RateChoice | undefined;
   if (f.currency !== baseCurrency) {
-    if (f.rateMode === 'manual') rate = { source: 'manual', value: f.manualRate.trim(), ...(rateConfirmed && { confirmed: true }) };
+    if (f.rateMode === 'manual')
+      rate = { source: 'manual', value: f.manualRate.trim(), ...(rateConfirmed && { confirmed: true }) };
     else if (suggestion?.source === 'trip_fixed') rate = { source: 'trip_fixed' };
     else rate = { source: 'api' };
   }
@@ -197,9 +204,15 @@ function preview(f: FormState, members: Member[], rate: string | null, baseCurre
     let split: SplitInput;
     const s = req.split;
     if (s.type === 'exact')
-      split = { type: 'exact', amounts: s.amounts.map((a) => ({ userId: a.userId, amount: tryParseAmount(a.amount, f.currency) ?? -1n })) };
+      split = {
+        type: 'exact',
+        amounts: s.amounts.map((a) => ({ userId: a.userId, amount: tryParseAmount(a.amount, f.currency) ?? -1n })),
+      };
     else if (s.type === 'percentage')
-      split = { type: 'percentage', percents: s.percents.map((p) => ({ userId: p.userId, basisPoints: parsePercent(p.percent) })) };
+      split = {
+        type: 'percentage',
+        percents: s.percents.map((p) => ({ userId: p.userId, basisPoints: parsePercent(p.percent) })),
+      };
     else split = s;
     const built = buildExpense({
       total,
@@ -239,7 +252,8 @@ export function NewExpenseScreen() {
   }, [repeat]);
   if (repeat && error) return <ErrorState message={errorMessage(error)} />;
   if (repeat && source?.id !== repeat) return <Loading />;
-  if (repeat && source && (source.deleted || source.tripId !== id)) return <ErrorState message="Choose an active expense from this trip." />;
+  if (repeat && source && (source.deleted || source.tripId !== id))
+    return <ErrorState message="Choose an active expense from this trip." />;
   return <ExpenseFormLoader key={repeat ?? id} tripId={id!} repeat={repeat ? source : undefined} />;
 }
 
@@ -268,11 +282,19 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
   const me = useMe();
   const navigate = useNavigate();
   useFreshMe();
-  const online=useOnline();
-  const [phrase,setPhrase]=useState(''),[end,setEnd]=useState('');
-  const key='chickaa.user.templates.'+me.id+'.'+trip.id;
-  const [templates,setTemplates]=useState<FormState[]>(()=>{try{return JSON.parse(localStorage.getItem(key)??'[]')}catch{return []}});
-  const [revision,setRevision]=useState<string>();
+  const online = useOnline();
+  const [phrase, setPhrase] = useState(''),
+    [end, setEnd] = useState(''),
+    [frequency, setFrequency] = useState('daily');
+  const key = 'chickaa.user.templates.' + me.id + '.' + trip.id;
+  const [templates, setTemplates] = useState<FormState[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(key) ?? '[]');
+    } catch {
+      return [];
+    }
+  });
+  const [revision, setRevision] = useState<string>();
   const [scan, setScan] = useState<Scan>();
   const [itemizing, setItemizing] = useState(false);
   const [attachment, setAttachment] = useState<File>();
@@ -305,8 +327,11 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
   useUnsavedChanges((dirty || !!attachment || busy) && !savedId);
 
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setF((s) => ({ ...s, [k]: v }));
-  const setIn = <K extends 'payerAmounts' | 'exact' | 'percents' | 'included' | 'shares'>(k: K, uid: string, v: FormState[K][string]) =>
-    setF((s) => ({ ...s, [k]: { ...s[k], [uid]: v } }));
+  const setIn = <K extends 'payerAmounts' | 'exact' | 'percents' | 'included' | 'shares'>(
+    k: K,
+    uid: string,
+    v: FormState[K][string],
+  ) => setF((s) => ({ ...s, [k]: { ...s[k], [uid]: v } }));
 
   // Suggested exchange rate for the chosen currency + date.
   useEffect(() => {
@@ -350,7 +375,10 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
         : null
       : (suggestion?.rate ?? null);
   // Sanity check for typed rates (test report U2).
-  const offBy = foreign && f.rateMode === 'manual' && suggestion && isValidRate(f.manualRate) ? rateOffBy(f.manualRate, suggestion.rate) : null;
+  const offBy =
+    foreign && f.rateMode === 'manual' && suggestion && isValidRate(f.manualRate)
+      ? rateOffBy(f.manualRate, suggestion.rate)
+      : null;
   const rateSuspicious = offBy !== null && offBy > 1.2;
   // Soft date warnings (test report U3).
   const dateWarning =
@@ -368,18 +396,20 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
     setTriedSubmit(true);
     setError(undefined);
     setUncertain(false);
-    if (!f.description.trim()) return setError(tr("What was it for?"));
+    if (!f.description.trim()) return setError(tr('What was it for?'));
     if (!pv.ok) return setError(pv.error ?? (pv.total ? 'Check the exchange rate' : 'Enter the amount'));
-    if (rateSuspicious && !rateConfirmed) return setError('Please confirm the exchange rate (it’s very different from the rate for that date).');
+    if (rateSuspicious && !rateConfirmed)
+      return setError('Please confirm the exchange rate (it’s very different from the rate for that date).');
     setBusy(true);
     try {
-      const dates=me.supporter.active&&!existing?dailyDates(f.date,end):[];
-      if(!online&&!existing){
-        if(revision)throw Error('Reconnect to confirm shared selections.');
-        if(attachment||dates.length)throw Error('Remove photos and repeats to queue offline.');
-        const req=toRequest(f,trip.members,suggestion,base,rateSuspicious&&rateConfirmed);
-        queue(me.id,trip.id,{...req,clientId});
-        navigate('/trips/'+trip.id,{replace:true});return;
+      const dates = !existing ? dailyDates(f.date, end, frequency) : [];
+      if (!online && !existing) {
+        if (revision) throw Error('Reconnect to confirm shared selections.');
+        if (attachment || dates.length) throw Error('Remove photos and repeats to queue offline.');
+        const req = toRequest(f, trip.members, suggestion, base, rateSuspicious && rateConfirmed);
+        queue(me.id, trip.id, { ...req, clientId });
+        navigate('/trips/' + trip.id, { replace: true });
+        return;
       }
       if (!existing && !uncertain && ack !== fingerprint) {
         const { expenses } = await api<ExpenseListResponse>('/trips/' + trip.id + '/expenses');
@@ -402,10 +432,17 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
       if (existing) {
         saved = await api<Expense>(`/expenses/${existing.id}`, { method: 'PUT', json: { ...req, version: existing.version } });
       } else {
-        saved = await api<Expense>(`/trips/${trip.id}/expenses`, {method:'POST',headers:revision?{'X-Receipt-Revision':revision}:{},json:{ ...req, clientId }});
-        if(dates.length){
-          try{queue(me.id,trip.id,{...req,clientId},dates)}
-          catch{window.alert('The first expense is saved, but storage is full. Repeats were not scheduled.')}
+        saved = await api<Expense>(`/trips/${trip.id}/expenses`, {
+          method: 'POST',
+          headers: revision ? { 'X-Receipt-Revision': revision } : {},
+          json: { ...req, clientId },
+        });
+        if (dates.length) {
+          try {
+            queue(me.id, trip.id, { ...req, clientId }, dates);
+          } catch {
+            window.alert('The first expense is saved, but storage is full. Repeats were not scheduled.');
+          }
         }
         try {
           localStorage.setItem(lastCurrencyKey(trip.id), f.currency);
@@ -416,7 +453,11 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
       if (attachment) {
         try {
           const image = await compressReceipt(attachment);
-          await api('/expenses/' + saved.id + '/receipt', { method: 'PUT', body: image, headers: { 'Content-Type': image.type } });
+          await api('/expenses/' + saved.id + '/receipt', {
+            method: 'PUT',
+            body: image,
+            headers: { 'Content-Type': image.type },
+          });
         } catch {
           setSavedId(saved.id);
           setBusy(false);
@@ -451,33 +492,106 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
   return (
     <>
       <ScreenTitle
-        title={existing ? tr("Edit expense") : tr("Add expense")}
+        title={existing ? tr('Edit expense') : tr('Add expense')}
         subtitle={trip.name}
         back={existing ? `/expenses/${existing.id}` : `/trips/${trip.id}`}
       />
-      {!existing&&<BillClaims trip={trip} apply={(fields,rev)=>{
-        setRevision(rev);setItemizing(false);
-        if(isCurrencyCode(fields.currency))setF({...initialState(trip,me.id),...fields,currency:fields.currency,splitType:'exact'});
-      }}/>}
-      {revision&&<p className="my-2 text-sm">Saving closes this shared receipt. <button className="underline" onClick={()=>setRevision(undefined)}>Detach</button></p>}
-      {!me.supporter.active&&<Link to="/supporter" className="mb-3 block rounded-xl bg-tangerine-50 p-3 text-sm text-tangerine-700">Supporter · Receipt scanning, templates & daily repeats</Link>}
-      {!existing&&me.supporter.active&&<details className="mb-3 rounded-2xl bg-white p-4">
-        <summary className="cursor-pointer font-semibold">{tr("Quick entry, templates & repeats · Supporter")}</summary>
-        <TextField label={tr("Describe an equal split")} placeholder={me.displayName+' paid 3500 yen for dinner'} value={phrase} onChange={e=>setPhrase(e.target.value)}/>
-        <Button variant="ghost" onClick={()=>{
-          const entry=quickEntry(phrase,trip.members,base as CurrencyCode);
-          if(!entry)return setError('Use a unique member name, e.g. Alice paid 20 SGD for lunch');
-          setError(undefined);setF({...initialState(trip,me.id),...entry,category:suggestCategory(entry.description)??'other'});
-        }}>{tr("Fill expense for review")}</Button>
-        <p className="text-sm">Templates on this device</p>
-        {templates.map((t,i)=><div key={i}><Button variant="ghost" onClick={()=>setF({...t,date:todayLocal()})}>{t.description} · {t.currency} {t.amount}</Button>
-          <Button variant="ghost" onClick={()=>{const next=templates.filter((_,j)=>i!==j);localStorage.setItem(key,JSON.stringify(next));setTemplates(next)}}>{tr("Remove")}</Button></div>)}
-        <Button variant="secondary" disabled={!f.description.trim()||!pv.ok} onClick={()=>{try{const next=[f,...templates].slice(0,20);localStorage.setItem(key,JSON.stringify(next));setTemplates(next)}catch{setError('No storage available')}}}>{tr("Save current form as template")}</Button>
-        <TextField label={tr("Repeat daily through")} type="date" value={end} onChange={e=>setEnd(e.target.value)} hint="Optional. Up to 90 more days. Due entries sync when this account opens online on this device. Signing out clears repeats."/>
-      </details>}
-      {end&&<p>Daily through {end} · {f.currency} {f.amount} each day</p>}
-      {repeat && <p className="mb-3 text-sm">New copy with today’s date. Check the payers, split and current rate before saving.</p>}
-      {!busy && !itemizing && canUseFeature('receiptScan', me) && (
+      {!existing && (
+        <BillClaims
+          trip={trip}
+          apply={(fields, rev) => {
+            setRevision(rev);
+            setItemizing(false);
+            if (isCurrencyCode(fields.currency))
+              setF({ ...initialState(trip, me.id), ...fields, currency: fields.currency, splitType: 'exact' });
+          }}
+        />
+      )}
+      {revision && (
+        <p className="my-2 text-sm">
+          Saving closes this shared receipt.{' '}
+          <button className="underline" onClick={() => setRevision(undefined)}>
+            Detach
+          </button>
+        </p>
+      )}
+      {!existing && (
+        <details className="mb-3 rounded-2xl bg-white p-4">
+          <summary className="cursor-pointer font-semibold">{tr('Quick entry, templates & repeats')}</summary>
+          <VoiceEntry fill={setPhrase} />
+          <TextField
+            label={tr('Describe an equal split')}
+            placeholder={me.displayName + ' paid 3500 yen for dinner'}
+            value={phrase}
+            onChange={(e) => setPhrase(e.target.value)}
+          />
+          <Button
+            variant="ghost"
+            onClick={() => {
+              const entry = quickEntry(phrase, trip.members, base as CurrencyCode);
+              if (!entry) return setError('Use a unique member name, e.g. Alice paid 20 SGD for lunch');
+              setError(undefined);
+              setF({ ...initialState(trip, me.id), ...entry, category: suggestCategory(entry.description) ?? 'other' });
+            }}
+          >
+            {tr('Fill expense for review')}
+          </Button>
+          <p className="text-sm">Templates on this device</p>
+          {templates.map((t, i) => (
+            <div key={i}>
+              <Button variant="ghost" onClick={() => setF({ ...t, date: todayLocal() })}>
+                {t.description} · {t.currency} {t.amount}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  const next = templates.filter((_, j) => i !== j);
+                  localStorage.setItem(key, JSON.stringify(next));
+                  setTemplates(next);
+                }}
+              >
+                {tr('Remove')}
+              </Button>
+            </div>
+          ))}
+          <Button
+            variant="secondary"
+            disabled={!f.description.trim() || !pv.ok}
+            onClick={() => {
+              try {
+                const next = [f, ...templates];
+                localStorage.setItem(key, JSON.stringify(next));
+                setTemplates(next);
+              } catch {
+                setError('No storage available');
+              }
+            }}
+          >
+            {tr('Save current form as template')}
+          </Button>
+          <SelectField label="Repeat interval" value={frequency} onChange={(e) => setFrequency(e.target.value)}>
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+          </SelectField>
+          <TextField
+            label="Repeat through"
+            type="date"
+            value={end}
+            onChange={(e) => setEnd(e.target.value)}
+            hint="Optional. Up to 90 more entries. Due entries sync when this account opens online on this device. Signing out clears repeats."
+          />
+        </details>
+      )}
+      {end && (
+        <p>
+          {frequency==='daily'?'Daily':frequency==='weekly'?'Weekly':'Monthly'} through {end} · {f.currency} {f.amount} per entry
+        </p>
+      )}
+      {repeat && (
+        <p className="mb-3 text-sm">New copy with today’s date. Check the payers, split and current rate before saving.</p>
+      )}
+      {!busy && !itemizing && (
         <ReceiptScan
           current={f}
           hasPhoto={!!existing?.receiptVersion}
@@ -506,7 +620,7 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
         <Card>
           <div className="grid grid-cols-[1fr_auto] gap-3">
             <TextField
-              label={tr("Amount")}
+              label={tr('Amount')}
               inputMode="decimal"
               placeholder={CURRENCIES[f.currency].decimals ? '0.00' : '0'}
               value={f.amount}
@@ -514,7 +628,12 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
               autoFocus={!existing}
               className="[&_input]:text-2xl [&_input]:font-extrabold"
             />
-            <SelectField label={tr("Currency")} value={f.currency} onChange={(e) => set('currency', e.target.value as CurrencyCode)} className="w-28">
+            <SelectField
+              label={tr('Currency')}
+              value={f.currency}
+              onChange={(e) => set('currency', e.target.value as CurrencyCode)}
+              className="w-28"
+            >
               {CURRENCY_CODES.map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -524,12 +643,16 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
           </div>
           <TextField
             className="mt-3"
-            label={tr("What was it for?")}
+            label={tr('What was it for?')}
             placeholder="Dinner at Jimbaran"
             value={f.description}
             onChange={(e) => {
               const description = e.target.value;
-              setF((s) => ({ ...s, description, category: s.categoryPicked ? s.category : (suggestCategory(description) ?? 'other') }));
+              setF((s) => ({
+                ...s,
+                description,
+                category: s.categoryPicked ? s.category : (suggestCategory(description) ?? 'other'),
+              }));
             }}
             maxLength={80}
           />
@@ -550,13 +673,27 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
               ))}
             </div>
           </fieldset>
-          <TextField className="mt-3" label={tr("Date")} type="date" value={f.date} onChange={(e) => set('date', e.target.value || todayLocal())} />
+          <TextField
+            className="mt-3"
+            label={tr('Date')}
+            type="date"
+            value={f.date}
+            onChange={(e) => set('date', e.target.value || todayLocal())}
+          />
           {dateWarning && (
             <p className="mt-1.5 text-sm font-medium text-tangerine-700" data-testid="date-warning">
               ⚠︎ {dateWarning} Still OK to save.
             </p>
           )}
-          {foreign&&suggestion&&<Markup rate={suggestion.rate} apply={v=>{setRateConfirmed(false);setF({...f,rateMode:'manual',manualRate:v})}}/>}
+          {foreign && suggestion && (
+            <Markup
+              rate={suggestion.rate}
+              apply={(v) => {
+                setRateConfirmed(false);
+                setF({ ...f, rateMode: 'manual', manualRate: v });
+              }}
+            />
+          )}
           {foreign && (
             <RateBox
               f={f}
@@ -578,11 +715,11 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
               />
               <span>
                 <b>
-                  This rate is {offBy! >= 10 ? `${Math.round(offBy!)}×` : `${Math.round((offBy! - 1) * 100)}%`} away from the rate for{' '}
-                  {suggestion.date}
+                  This rate is {offBy! >= 10 ? `${Math.round(offBy!)}×` : `${Math.round((offBy! - 1) * 100)}%`} away from the rate
+                  for {suggestion.date}
                 </b>{' '}
-                (1 {f.currency} = {suggestion.rate} {base}).{pv.ok ? ` It makes this expense ${money(pv.built.baseTotal, base)}.` : ''} Tick if
-                that’s right.
+                (1 {f.currency} = {suggestion.rate} {base}).
+                {pv.ok ? ` It makes this expense ${money(pv.built.baseTotal, base)}.` : ''} Tick if that’s right.
               </span>
             </label>
           )}
@@ -590,13 +727,13 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
 
         <Card>
           <div className="flex items-center justify-between">
-            <h2 className="font-bold">{tr("Paid by")}</h2>
+            <h2 className="font-bold">{tr('Paid by')}</h2>
             <button
               type="button"
               className="rounded-xl px-2 py-1 text-sm font-semibold text-tangerine-600"
               onClick={() => set('multiPayer', !f.multiPayer)}
             >
-              {f.multiPayer ? tr("One person") : tr("Several people")}
+              {f.multiPayer ? tr('One person') : tr('Several people')}
             </button>
           </div>
           {!f.multiPayer ? (
@@ -606,7 +743,7 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
                   key={m.userId}
                   selected={f.payer === m.userId}
                   onClick={() => set('payer', m.userId)}
-                  label={m.userId === me.id ? tr("You") : m.displayName}
+                  label={m.userId === me.id ? tr('You') : m.displayName}
                   avatarName={m.displayName}
                   id={m.userId}
                   role="radio"
@@ -630,10 +767,23 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
         </Card>
 
         <Card>
-          <h2 className="font-bold">{tr("Split")}</h2>
-          {!itemizing&&<Groups id={trip.id} apply={ids=>setF({...f,splitType:'equal',included:Object.fromEntries(trip.members.map(m=>[m.userId,ids.includes(m.userId)]))})}/>}
+          <h2 className="font-bold">{tr('Split')}</h2>
+          {!itemizing && (
+            <Groups
+              id={trip.id}
+              apply={(ids) =>
+                setF({
+                  ...f,
+                  splitType: 'equal',
+                  included: Object.fromEntries(trip.members.map((m) => [m.userId, ids.includes(m.userId)])),
+                })
+              }
+            />
+          )}
           {itemizing ? (
-            <ItemSplit tripId={trip.id} description={f.description}
+            <ItemSplit
+              tripId={trip.id}
+              description={f.description}
               members={trip.members}
               currency={f.currency}
               total={totalMinor}
@@ -651,16 +801,17 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
             />
           ) : (
             <Button type="button" variant="secondary" className="mt-3" block onClick={() => setItemizing(true)}>
-              {tr("Split by item")}{scan?.lines.length ? ' · ' + scan.lines.length + ' detected' : ''}
+              {tr('Split by item')}
+              {scan?.lines.length ? ' · ' + scan.lines.length + ' detected' : ''}
             </Button>
           )}
           <div className="mt-3 grid grid-cols-4 gap-1 rounded-2xl bg-ink-900/5 p-1" role="tablist" aria-label="Split method">
             {(
               [
-                ['equal', tr("Equally")],
-                ['exact', tr("Amounts")],
+                ['equal', tr('Equally')],
+                ['exact', tr('Amounts')],
                 ['percentage', '%'],
-                ['shares', tr("Shares")],
+                ['shares', tr('Shares')],
               ] as const
             ).map(([t, label]) => (
               <button
@@ -688,7 +839,7 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
                       className="size-5 accent-tangerine-500"
                     />
                     <Avatar name={m.displayName} id={m.userId} size="sm" />
-                    <span className="flex-1 font-semibold">{m.userId === me.id ? tr("You") : m.displayName}</span>
+                    <span className="flex-1 font-semibold">{m.userId === me.id ? tr('You') : m.displayName}</span>
                     <ShareHint share={shareOf(m.userId)} base={base} />
                   </label>
                 </li>
@@ -731,19 +882,25 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
                   <li key={m.userId} className="flex min-h-12 items-center gap-3 py-1">
                     <Avatar name={m.displayName} id={m.userId} size="sm" />
                     <span className="flex-1 font-semibold">
-                      {m.userId === me.id ? tr("You") : m.displayName}
+                      {m.userId === me.id ? tr('You') : m.displayName}
                       <span className="block text-xs font-normal">
                         <ShareHint share={shareOf(m.userId)} base={base} />
                       </span>
                     </span>
                     <div className="flex items-center gap-1">
-                      <StepButton label={`Fewer shares for ${m.displayName}`} onClick={() => setIn('shares', m.userId, Math.max(0, n - 1))}>
+                      <StepButton
+                        label={`Fewer shares for ${m.displayName}`}
+                        onClick={() => setIn('shares', m.userId, Math.max(0, n - 1))}
+                      >
                         −
                       </StepButton>
                       <span className="w-8 text-center font-bold tabular-nums" aria-label={`${m.displayName} shares`}>
                         {n}
                       </span>
-                      <StepButton label={`More shares for ${m.displayName}`} onClick={() => setIn('shares', m.userId, Math.min(1000, n + 1))}>
+                      <StepButton
+                        label={`More shares for ${m.displayName}`}
+                        onClick={() => setIn('shares', m.userId, Math.min(1000, n + 1))}
+                      >
                         ＋
                       </StepButton>
                     </div>
@@ -756,7 +913,7 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
 
         <Card>
           <label htmlFor="exp-notes" className="mb-1.5 block text-sm font-semibold text-ink-700">
-            {tr("Notes (optional)")}
+            {tr('Notes (optional)')}
           </label>
           <textarea
             id="exp-notes"
@@ -802,8 +959,23 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
           </div>
         )}
         <div className="sticky bottom-safe z-10">
-          <Button type="submit" disabled={itemizing} block loading={busy} needsNetwork={!!existing||me.disabled} className="shadow-lg">
-            {!online&&!existing?tr("Queue expense"):uncertain ? 'Try saving again' : existing ? tr("Save changes") : pv.ok ? `${tr("Save")} · ${money(pv.built.total, f.currency)}` : tr("Save expense")}
+          <Button
+            type="submit"
+            disabled={itemizing}
+            block
+            loading={busy}
+            needsNetwork={!!existing || me.disabled}
+            className="shadow-lg"
+          >
+            {!online && !existing
+              ? tr('Queue expense')
+              : uncertain
+                ? 'Try saving again'
+                : existing
+                  ? tr('Save changes')
+                  : pv.ok
+                    ? `${tr('Save')} · ${money(pv.built.total, f.currency)}`
+                    : tr('Save expense')}
           </Button>
         </div>
       </form>
@@ -844,7 +1016,9 @@ function remaining(total: bigint | null, values: string[], currency: CurrencyCod
   for (const v of values) if (v.trim()) sum += tryParseAmount(v, currency) ?? 0n;
   const left = total - sum;
   if (left === 0n) return { text: '✓ Adds up', ok: true };
-  return left > 0n ? { text: `${money(left, currency)} left to assign`, ok: false } : { text: `${money(-left, currency)} too much`, ok: false };
+  return left > 0n
+    ? { text: `${money(left, currency)} left to assign`, ok: false }
+    : { text: `${money(-left, currency)} too much`, ok: false };
 }
 
 function percentRemaining(values: string[]): { text: string; ok: boolean } {
@@ -859,7 +1033,9 @@ function percentRemaining(values: string[]): { text: string; ok: boolean } {
   }
   const left = 10_000 - bp;
   if (left === 0) return { text: '✓ 100%', ok: true };
-  return left > 0 ? { text: `${formatPercent(left)}% left`, ok: false } : { text: `${formatPercent(-left)}% too much`, ok: false };
+  return left > 0
+    ? { text: `${formatPercent(left)}% left`, ok: false }
+    : { text: `${formatPercent(-left)}% too much`, ok: false };
 }
 
 function RateBox(props: {
@@ -934,7 +1110,7 @@ function PerPerson(props: {
           <li key={m.userId} className="flex items-center gap-3">
             <Avatar name={m.displayName} id={m.userId} size="sm" />
             <span className="min-w-0 flex-1 truncate font-semibold">
-              {m.userId === props.me ? tr("You") : m.displayName}
+              {m.userId === props.me ? tr('You') : m.displayName}
               {props.hintFor && <span className="block text-xs font-normal">{props.hintFor(m.userId)}</span>}
             </span>
             <div className="flex w-36 items-center gap-1">

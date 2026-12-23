@@ -2,6 +2,12 @@
 
 All notable changes to ChickAA. Dates are Singapore time.
 
+## [1.21.0]
+
+- Opened all app tools to everyone. Supporter now funds extra receipt storage and includes a badge. Added gifting.
+- Added bank and receipt batch review, voice entry, weekly and monthly schedules, a shared itinerary, personal planning, country and trip comparisons, Wrapped and reimbursement PDFs, themes and custom reminders.
+- See the [feature guide](docs/RELEASE-1.21.md) and [A4 poster](apps/web/public/ChickAA-Features.pdf).
+
 ## [1.20.0]
 
 Includes five phases in one release. See [access, setup and limitations](docs/RELEASE-1.20.md).

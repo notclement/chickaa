@@ -1,97 +1,144 @@
-import { tr } from '../lib/language.ts';
-import { ChartPie, FileDown, Heart, Image, ScanLine, CalendarDays, Users, Wallet, Plane, type LucideIcon } from 'lucide-react';
+import { tr, chinese } from '../lib/language.ts';
+import { Check, Minus } from 'lucide-react';
 
-/** What being a 💛 Supporter gives you. Keep in step with docs/FEATURES.md. */
-const PERKS: { icon: LucideIcon; title: string; detail: string; how: string }[] = [
-  {
-    icon: Heart,
-    title: tr('Supporter badge'),
-    detail: 'Shown next to your name on your account.',
-    how: 'Shown next to your name on your account.',
-  },
-  {
-    icon: ChartPie,
-    title: tr('Trip recap'),
-    detail: 'Charts of spending by category, person and day, plus fun facts.',
-    how: 'Open a trip → Trip recap.',
-  },
-  {
-    icon: FileDown,
-    title: tr('Export trips'),
-    detail: 'Download a trip as a spreadsheet (CSV) or a PDF summary.',
-    how: 'Open a trip → Export → Download PDF or choose a spreadsheet.',
-  },
-  {
-    icon: Image,
-    title: tr('Receipt photos'),
-    detail: 'Attach a photo of the receipt to an expense you added, so everyone can see it.',
-    how: 'Open an expense you added → 📷 Add receipt photo.',
-  },
-  {
-    icon: CalendarDays,
-    title: tr('Faster expense entry'),
-    detail: 'Describe an equal split in English, save templates and schedule daily repeats on this device.',
-    how: 'Add expense → Quick entry, templates & repeats.',
-  },
-  {
-    icon: Users,
-    title: tr('Group shortcuts & proof of payment'),
-    detail: 'Create reusable groups and attach payment screenshots. Everyone can use saved groups and recipients can view proof.',
-    how: 'Group tools → Saved groups. For screenshots, open Payment options after finishing a trip.',
-  },
-  {
-    icon: Plane,
-    title: tr('Trip covers, imports & recap images'),
-    detail: 'Trip owners can upload cover photos and import single-payer Splitwise CSV files. Share a recap as an image.',
-    how: 'Open the trip → Cover photo & Splitwise import, or Trip recap → Share recap image.',
-  },
-  {
-    icon: Wallet,
-    title: tr('Travel insights'),
-    detail: 'See a trip spending forecast, track foreign cash and total your spending by year.',
-    how: 'Trip → Daily targets & personal cash. My trips → Annual spending.',
-  },
-  {
-    icon: ScanLine,
-    title: tr('Early access · Scan receipts'),
-    detail: 'Read a receipt on your device and review the suggested expense details.',
-    how: 'Add or edit an expense → Scan receipt. Select the fields to apply, then review and save.',
-  },
-];
+const sections = [
+  [
+    'Trips & expenses',
+    '旅行与支出',
+    [
+      ['Trips, guests & saved groups', '旅行、访客和常用分组'],
+      ['Couples & shared wallet', '情侣分账和共享钱包'],
+      ['Equal, custom & item splits', '均分、自定义和按项目分账'],
+      ['Claim items together', '共同认领收据项目'],
+      ['Unlimited receipt scans', '不限次数扫描收据'],
+      ['Batch scans & duplicate alerts', '批量扫描和重复提醒'],
+      ['Voice & quick entry', '语音和快速记账'],
+      ['Templates & recurring bills', '模板和重复记账'],
+      ['Offline entry & sync', '离线记账和同步'],
+      ['Bank & Splitwise CSV import', '银行及 Splitwise CSV 导入'],
+    ],
+  ],
+  [
+    'Travel & budgets',
+    '行程与预算',
+    [
+      ['Itinerary & cost estimates', '共享行程和费用估算'],
+      ['Packing & savings goals', '打包清单和储蓄目标'],
+      ['17 currencies & card fees', '17 种货币和刷卡手续费'],
+      ['Cash & exchange gains or losses', '现金和汇兑损益'],
+      ['Budgets & daily targets', '预算和每日目标'],
+      ['Spending forecasts', '支出预测'],
+    ],
+  ],
+  [
+    'Payments & reports',
+    '结算与报告',
+    [
+      ['PayNow QR & reminders', 'PayNow 收款码和提醒'],
+      ['Partial & foreign payments', '部分付款和外币付款'],
+      ['Payment screenshots', '付款截图'],
+      ['Activity & expense reviews', '活动记录和费用复核'],
+      ['Export trips · CSV & PDF', '导出 CSV 和 PDF'],
+      ['Reimbursement reports', '报销报告'],
+      ['Trip recaps & story images', '旅行回顾和分享图片'],
+      ['Trip & country comparisons', '旅行与国家对比'],
+      ['ChickAA Wrapped', 'ChickAA 年度回顾'],
+    ],
+  ],
+  [
+    'Personalisation',
+    '个性化',
+    [
+      ['Covers, themes & chick icons', '封面、主题和小鸡图标'],
+      ['English & Simplified Chinese', '英文和简体中文'],
+      ['Device lock & alerts', '设备锁和提醒'],
+    ],
+  ],
+] as const;
+const label = (en: string, zh: string) => (chinese ? zh : en);
 
-/** `mine`: the person is already a Supporter, so list what they have and how to use it (no sales pitch). */
+function Mark({ included = true }: { included?: boolean }) {
+  const Icon = included ? Check : Minus;
+  return (
+    <>
+      <Icon aria-hidden size={19} strokeWidth={2.8} className={included ? 'mx-auto text-owed' : 'mx-auto text-ink-500'} />
+      <span className="sr-only">{included ? label('Included', '包含') : label('Not included', '不包含')}</span>
+    </>
+  );
+}
 export function SupporterPerks({ mine = false }: { mine?: boolean }) {
   return (
     <div data-testid="supporter-perks">
-      <h2 className="text-lg font-bold">{tr('Free for everyone')}</h2>
-      <ul className="my-3 list-disc space-y-2 pl-5 text-sm text-ink-700">
-        <li>{tr('Trips, guests, couples and shared wallet')}</li>
-        <li>{tr('Currency conversion, card markups, itemised splits and collaborative receipt claiming')}</li>
-        <li>{tr('Offline entry, activity, expense flags, personal budgets and daily targets')}</li>
-        <li>{tr('PayNow QR, WhatsApp reminders, partial and mid-trip payments in different currencies')}</li>
-        <li>{tr('Device lock, language choice and optional expense alerts')}</li>
-      </ul>
-      <h2 className="text-lg font-bold">{mine ? tr('Your Supporter extras') : tr('What Supporters get')}</h2>
-      <ul className="mt-2 divide-y divide-ink-900/10">
-        {PERKS.map((p) => (
-          <li key={p.title} className="flex gap-3 py-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-tangerine-100 text-tangerine-700" aria-hidden>
-              <p.icon size={19} />
-            </span>
-            <div className="min-w-0">
-              <div className="text-sm font-semibold">{p.title}</div>
-              <p className="text-sm text-ink-700">{tr(mine ? p.how : p.detail)}</p>
-            </div>
-          </li>
+      <table className="tier-table" aria-label={tr('Compare free & Supporter features')}>
+        <colgroup>
+          <col />
+          <col style={{ width: '20%' }} />
+          <col style={{ width: '28%' }} />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">{label('Feature', '功能')}</th>
+            <th scope="col">
+              {label('Free', '免费')}
+              <small>S$0</small>
+            </th>
+            <th scope="col">
+              {label('Supporter', '支持者')}
+              <small>{label('S$5 once', '一次 S$5')}</small>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">{label('Receipt photos per expense', '每笔支出的收据照片')}</th>
+            <td>1</td>
+            <td>5</td>
+          </tr>
+          <tr>
+            <th scope="row">{tr('Supporter badge')}</th>
+            <td>
+              <Mark included={false} />
+            </td>
+            <td>
+              <Mark />
+            </td>
+          </tr>
+        </tbody>
+        {sections.map(([en, zh, rows]) => (
+          <tbody key={en}>
+            <tr>
+              <th scope="rowgroup" colSpan={3}>
+                {label(en, zh)}
+              </th>
+            </tr>
+            {rows.map(([title, cn]) => (
+              <tr key={title}>
+                <th scope="row">{label(title, cn)}</th>
+                <td>
+                  <Mark />
+                </td>
+                <td>
+                  <Mark />
+                </td>
+              </tr>
+            ))}
+          </tbody>
         ))}
-      </ul>
-      {!mine && (
-        <p className="mt-3 text-xs text-ink-500">
-          {tr(
-            'A referral unlocks the same extras for a limited time. A one-time contribution unlocks them for life. Your friends can join and settle up for free.',
-          )}
-        </p>
-      )}
+      </table>
+      <p className="mt-4 text-sm text-ink-700">
+        {mine
+          ? label(
+              'Your Supporter extras include a badge and storage for up to five receipt photos per expense.',
+              '你的支持者权益包括徽章及每笔支出最多五张收据照片。',
+            )
+          : label(
+              'Supporter helps pay for extra photo storage. A qualifying referral gives both friends a month.',
+              '支持者赞助用于扩充照片空间。成功邀请后双方各获一个月支持者权益。',
+            )}
+      </p>
+      <a className="mt-2 inline-block py-2 text-sm font-bold text-tangerine-600 underline" href="/ChickAA-Features.pdf" download>
+        {label('Download feature poster (PDF)', '下载功能海报 (PDF)')}
+      </a>
     </div>
   );
 }

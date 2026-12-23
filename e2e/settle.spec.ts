@@ -37,12 +37,17 @@ test('settle up: preview → finish trip → payer marks sent → recipient conf
   await expect(alice.getByTestId('progress')).toHaveText('0 of 1 transfers confirmed');
 
   await alice.getByText('Settlement reminder').click();
-  await expect(alice.getByText(/Hi Bob, could you check/)).toContainText('S$40.00');
+  await expect(alice.getByLabel('Edit reminder')).toHaveValue(/Hi Bob, could you check.*40.00/);
+  await alice.getByLabel('Edit reminder').fill('Thank you Bob');
+  await expect(alice.getByRole('link',{name:'WhatsApp'})).toHaveAttribute('href',/Thank%20you%20Bob/);
 
   // Bob pays in his bank app and marks it sent.
   await bob.reload();
   await expect(bob.getByTestId('transfer')).toContainText('You pay Alice');
   await expect(bob.getByRole('button', { name: 'Copy 40.00' })).toBeVisible();
+  await bob.getByText('Payment options').click();
+  await bob.getByLabel('Attach screenshot').setInputFiles('apps/web/public/icons/icon-192.png');
+  await expect(bob.getByText('Screenshot saved.')).toBeVisible();
   await bob.getByRole('button', { name: 'I’ve sent it' }).click();
   await expect(bob.getByTestId('transfer')).toContainText('Sent · waiting for confirmation');
   await expect(bob.getByRole('button', { name: 'Got it ✓' })).toHaveCount(0); // payer can't confirm

@@ -1,5 +1,7 @@
 # Phases
 
+[1.21 expands free access, adds planning and reporting tools and introduces Supporter storage.](RELEASE-1.21.md)
+
 | Phase | What | Status | Version |
 |---|---|---|---|
 | 1 | Foundation + installable PWA shell | ✅ Done | 0.1.0 |

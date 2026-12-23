@@ -8,10 +8,8 @@ import { api, errorMessage } from "../api/client.ts";
 import { useApi } from "../api/useApi.ts";
 import { useMe } from "../auth/AuthContext.tsx";
 import { prettyDate } from "../components/ExpenseRow.tsx";
-import { SupporterLock } from "../components/SupporterLock.tsx";
 import { CATEGORY } from "../lib/categories.ts";
 import { money } from "../lib/money.ts";
-import { isSupporter } from "../lib/supporter.ts";
 import { percentOf, tripStats } from "../lib/tripStats.ts";
 import { useTrip } from "../lib/useTrip.ts";
 import {
@@ -22,7 +20,7 @@ import {
   ScreenTitle,
 } from "../ui/index.tsx";
 
-/** Trip recap (a Supporter extra): where the money went, who paid, and a few fun facts. All on the phone. */
+/** Trip recap: where the money went, who paid, and a few fun facts. All on the phone. */
 export function RecapScreen() {
   const { id } = useParams();
   const me = useMe();
@@ -53,14 +51,7 @@ export function RecapScreen() {
   if (!trip || !stats) return <Loading />;
   const cur = trip.baseCurrency;
   const back = `/trips/${trip.id}`;
-  if (!isSupporter(me)) {
-    return (
-      <div className="space-y-4">
-        <ScreenTitle title={tr("Trip recap")} subtitle={trip.name} back={back} />
-        <SupporterLock what="Trip recap" />
-      </div>
-    );
-  }
+
   if (stats.count === 0) {
     return (
       <div className="space-y-4">

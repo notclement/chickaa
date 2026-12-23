@@ -19,3 +19,12 @@ export function outlook(total: bigint, budget: bigint | undefined, start: string
     left,
   };
 }
+
+export function exhaustion(total: bigint, limit: bigint, start: string | null, end: string | null, today: string) {
+  if (!start || !end || today < start || today > end || !total || !limit) return;
+  if (total >= limit) return today;
+  const elapsed = BigInt(1 + (Date.parse(today) - Date.parse(start)) / 86400000);
+  const days = ((limit - total) * elapsed + total - 1n) / total;
+  if (days > BigInt((Date.parse(end) - Date.parse(today)) / 86400000)) return;
+  return new Date(Date.parse(today) + Number(days) * 86400000).toISOString().slice(0, 10);
+}

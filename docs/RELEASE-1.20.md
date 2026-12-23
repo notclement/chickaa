@@ -1,5 +1,7 @@
 # ChickAA 1.16 through 1.20
 
+**Historical release.** See [current access and features](RELEASE-1.21.md) for the expanded free tier.
+
 Compare access from the welcome screen before creating an account, or visit the Supporter page from Account. A qualifying referral provides temporary access to the same extras as a lifetime contribution. Access follows each member's account.
 
 | Version | Everyone | Supporter extras |

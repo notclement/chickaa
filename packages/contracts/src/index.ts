@@ -8,6 +8,7 @@ export interface SharedBill {
   rows:{name:string;amount:string;quantity:string;discount:boolean;people:string[]}[];
 }
 export interface TripBoard {
+ itinerary?:{id:string;author:string;date:string;title:string;estimate:string;expense?:string;country:string}[];
   payments?:{id:string;fromUserId:string;toUserId:string;amount:string;currency:string;updatedAt:string;received:string;actor:string}[];
   bill?:SharedBill;
   guests?:string[];
@@ -356,7 +357,7 @@ export const Expense = z.object({
   description: z.string(),
   category: ExpenseCategory,
   notes: z.string().nullable(),
-  /** Receipt photo version (a Supporter extra); null = none. Use in the image URL (?v=). */
+  /** Receipt photo version; null = none. Use in the image URL (?v=). */
   receiptVersion: z.number().nullable(),
   expenseDate: z.string(),
   currency: z.string(),

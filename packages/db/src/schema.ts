@@ -369,3 +369,7 @@ export const settlementEvents = pgTable(
   },
   (t) => [index('settlement_events_settlement_idx').on(t.settlementId)],
 );
+export const receiptPages=pgTable('receipt_pages',{
+ expenseId:uuid('expense_id').notNull().references(()=>expenses.id,{onDelete:'cascade'}),
+ page:integer('page').notNull(),image:bytea('image').notNull(),mime:text('mime').notNull()
+},t=>[primaryKey({columns:[t.expenseId,t.page]})]);

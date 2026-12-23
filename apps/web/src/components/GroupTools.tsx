@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { api, post, errorMessage } from '../api/client.ts';
 import { useApi } from '../api/useApi.ts';
 import { useMe } from '../auth/AuthContext.tsx';
+import { plainAmount } from '../lib/tripStats.ts';
 import { money } from '../lib/money.ts';
 import { Button, Card, TextField, SelectField, FormError } from '../ui/index.tsx';
-import { Link } from 'react-router';
 import { useOnline } from '../offline/useOnline.ts';
 
 type Props = { trip: TripDetail; list: Expense[]; refresh: () => void };
@@ -40,6 +40,12 @@ function Tools({ trip, list, refresh }: Props) {
     path = '/trips/' + trip.id;
   const { data: b, setData, error } = useApi(() => api<TripBoard>(path + '/board'), [path]);
   const history = useApi(() => api<{ actor: string; title: string; date: string; action: string }[]>(path + '/activity'), [path]);
+  const [editId, editPlan] = useState(''),
+    [planTitle, setPlan] = useState(''),
+    [day, setDay] = useState(trip.startDate ?? ''),
+    [country, setCountry] = useState(''),
+    [estimate, setEstimate] = useState(''),
+    [link, setLink] = useState('');
   const [guest, setGuest] = useState(''),
     [title, setTitle] = useState(''),
     [members, setMembers] = useState<string[]>([]);
@@ -55,6 +61,10 @@ function Tools({ trip, list, refresh }: Props) {
     setMsg('');
     try {
       setData(await post<TripBoard>(path + '/board', payload));
+      editPlan('');
+      setPlan('');
+      setEstimate('');
+      setLink('');
       setGuest('');
       setTitle('');
       setAmount('');
@@ -77,6 +87,98 @@ function Tools({ trip, list, refresh }: Props) {
       disabled={busy}
       className="mt-4 space-y-4 text-sm [&_summary]:cursor-pointer [&_summary]:py-3 [&_summary]:font-semibold"
     >
+      <details className="space-y-2">
+        <summary>
+          Shared itinerary ·{' '}
+          {money(
+            (b.itinerary ?? []).reduce((s, i) => s + BigInt(i.estimate), 0n),
+            trip.baseCurrency,
+          )}{' '}
+          estimated
+        </summary>
+        <p>
+          Estimates never change balances. Link a saved expense to show its actual cost and assign its country in annual reports.
+        </p>
+        {b.itinerary
+          ?.slice()
+          .sort((a, b) => a.date.localeCompare(b.date))
+          .map((i) => {
+            const e = list.find((e) => e.id === i.expense);
+            return (
+              <div key={i.id} className="border-t py-2">
+                <b>
+                  {i.date} · {i.title}
+                </b>{' '}
+                {i.country}
+                <p>Estimate {money(i.estimate, trip.baseCurrency)}</p>
+                {e && (
+                  <a className="underline" href={'/expenses/' + e.id}>
+                    {e.description} · {money(e.baseAmount, trip.baseCurrency)}
+                  </a>
+                )}
+                {active && (owner || i.author === me.id) && (
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      editPlan(i.id);
+                      setPlan(i.title);
+                      setCountry(i.country);
+                      setDay(i.date);
+                      setEstimate(plainAmount(i.estimate, trip.baseCurrency));
+                      setLink(e?.id ?? '');
+                    }}
+                  >
+                    Edit activity
+                  </Button>
+                )}
+                {active && (owner || i.author === me.id) && (
+                  <Button variant="ghost" onClick={() => change({ op: 'unplan', id: i.id })}>
+                    Remove activity
+                  </Button>
+                )}
+              </div>
+            );
+          })}
+        {active && (
+          <>
+            <TextField label="Activity" value={planTitle} maxLength={80} onChange={(e) => setPlan(e.target.value)} />
+            <TextField label="Activity date" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+            <TextField label="Country" value={country} maxLength={60} onChange={(e) => setCountry(e.target.value)} />
+            <TextField
+              label={'Estimated cost · ' + trip.baseCurrency}
+              inputMode="decimal"
+              value={estimate}
+              onChange={(e) => setEstimate(e.target.value)}
+            />
+            <SelectField label="Link expense" value={link} onChange={(e) => setLink(e.target.value)}>
+              <option value="">None</option>
+              {list
+                .filter((e) => !b.itinerary?.some((i) => i.id !== editId && i.expense === e.id))
+                .map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.expenseDate} · {e.description}
+                  </option>
+                ))}
+            </SelectField>
+            <Button
+              disabled={!day || !planTitle.trim()}
+              onClick={() =>
+                change({
+                  op: 'plan',
+                  id: editId || undefined,
+                  date: day,
+                  title: planTitle,
+                  country,
+                  expense: link || undefined,
+                  estimate: estimate || '0',
+                })
+              }
+            >
+              {editId ? 'Save activity' : 'Add activity'}
+            </Button>
+          </>
+        )}
+      </details>
       {active && owner && (
         <details>
           <summary>{tr('Add a guest')}</summary>
@@ -117,7 +219,7 @@ function Tools({ trip, list, refresh }: Props) {
         </SelectField>
       </details>
       <details>
-        <summary>{tr('Saved groups · Supporter creates, everyone uses')}</summary>
+        <summary>{tr('Saved groups · everyone')}</summary>
         {b.groups?.map((g) => (
           <p key={g.id}>
             {g.title} · {g.members.map(name).join(', ')}{' '}
@@ -128,31 +230,26 @@ function Tools({ trip, list, refresh }: Props) {
             )}
           </p>
         ))}
-        {active &&
-          (me.supporter.active ? (
-            <>
-              <TextField label={tr('Group name')} value={title} onChange={(e) => setTitle(e.target.value)} />
-              {trip.members.map((m) => (
-                <label key={m.userId} className="block py-2">
-                  <input
-                    type="checkbox"
-                    checked={members.includes(m.userId)}
-                    onChange={(e) =>
-                      setMembers(e.target.checked ? [...members, m.userId] : members.filter((id) => id !== m.userId))
-                    }
-                  />{' '}
-                  {m.displayName}
-                </label>
-              ))}
-              <Button disabled={!members.length || !title.trim()} onClick={() => change({ op: 'group', title, members })}>
-                {tr('Save group')}
-              </Button>
-            </>
-          ) : (
-            <Link className="underline" to="/supporter">
-              Explore Supporter
-            </Link>
-          ))}
+        {active && (
+          <>
+            <TextField label={tr('Group name')} value={title} onChange={(e) => setTitle(e.target.value)} />
+            {trip.members.map((m) => (
+              <label key={m.userId} className="block py-2">
+                <input
+                  type="checkbox"
+                  checked={members.includes(m.userId)}
+                  onChange={(e) =>
+                    setMembers(e.target.checked ? [...members, m.userId] : members.filter((id) => id !== m.userId))
+                  }
+                />{' '}
+                {m.displayName}
+              </label>
+            ))}
+            <Button disabled={!members.length || !title.trim()} onClick={() => change({ op: 'group', title, members })}>
+              {tr('Save group')}
+            </Button>
+          </>
+        )}
       </details>
       <details>
         <summary>

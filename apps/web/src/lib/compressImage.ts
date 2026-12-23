@@ -62,7 +62,7 @@ export async function compressAvatar(file: Blob): Promise<Blob> {
 }
 
 /**
- * Receipt photos (Supporter extra): longest side at most 1400 px (still readable), WebP or
+ * Receipt photos: longest side at most 1400 px (still readable), WebP or
  * JPEG, quality stepped down until it's under ~200 KB. The server refuses anything over 300 KB.
  */
 const RECEIPT_PX = 1400;

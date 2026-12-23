@@ -13,15 +13,24 @@ export function quickEntry(text: string, members: { userId: string; displayName:
   if (names.length !== 1 || !isCurrencyCode(currency) || !tryParseAmount(amount!, currency)) return;
   return { description: description!, amount: amount!, currency, payer: names[0]!.userId };
 }
-export function dailyDates(start: string, end: string) {
+export function dailyDates(start: string, end: string, frequency = 'daily') {
   if (!end) return [];
   const dates: string[] = [];
-  const d = new Date(start + 'T00:00:00Z');
-  while (d.toISOString().slice(0, 10) < end) {
-    d.setUTCDate(d.getUTCDate() + 1);
-    dates.push(d.toISOString().slice(0, 10));
-    if (dates.length > 90) throw Error('Repeat for up to 90 more days.');
+  const first = new Date(start + 'T00:00:00Z');
+  if (!Number.isFinite(+first) || !/^\d{4}-\d\d-\d\d$/.test(end) || end <= start)
+    throw Error('Choose a repeat end after the first expense.');
+  for (let i = 1; i <= 91; i++) {
+    const d = new Date(first);
+    if (frequency === 'monthly') {
+      d.setUTCDate(1);
+      d.setUTCMonth(first.getUTCMonth() + i + 1, 0);
+      d.setUTCDate(Math.min(first.getUTCDate(), d.getUTCDate()));
+    } else d.setUTCDate(first.getUTCDate() + i * (frequency === 'weekly' ? 7 : 1));
+    const iso = d.toISOString().slice(0, 10);
+    if (iso > end) break;
+    if (i > 90) throw Error('Choose up to 90 more entries.');
+    dates.push(iso);
   }
-  if (!dates.length) throw Error('Choose a repeat end after the first expense.');
+  if (!dates.length) throw Error('Choose a later end date to include the next repeat.');
   return dates;
 }

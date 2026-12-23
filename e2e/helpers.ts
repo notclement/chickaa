@@ -39,6 +39,8 @@ export async function tripWithTwo(page: Page, browser: Browser, opts: { name?: s
   await bob.getByRole('link', { name: 'Create account to join' }).click();
   await register(bob, 'Bob', `bob_${uid()}`);
   await bob.getByRole('button', { name: 'Join as Bob' }).click();
+  // The invitation already displays this heading. Wait until the join has committed.
+  await expect(bob).toHaveURL(tripUrl);
   await expect(bob.getByRole('heading', { name })).toBeVisible();
 
   await page.goto(tripUrl);

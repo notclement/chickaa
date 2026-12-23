@@ -1,3 +1,4 @@
+import {tr,chinese,switchLanguage} from '../lib/language.ts';
 import { SUPPORT_TELEGRAM } from '@chickaa/contracts';
 import { useMemo } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
@@ -7,6 +8,8 @@ import { OfflineBanner } from '../offline/OfflineBanner.tsx';
 import { staleness, useLastUpdated } from '../offline/staleness.ts';
 import { Avatar } from '../ui/index.tsx';
 import { BrandLockup } from './BrandLockup.tsx';
+import {PrivacyGate} from './Device.tsx';
+import { Outbox } from './Outbox.tsx';
 import { UpdateToast } from './UpdateToast.tsx';
 
 export function AppShell() {
@@ -17,13 +20,14 @@ export function AppShell() {
   useMemo(() => staleness.reset(), [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const lastUpdated = useLastUpdated();
   return (
-    <div className="flex min-h-dvh flex-col">
+    <PrivacyGate key={user?.id}><div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-20 border-b border-ink-900/5 bg-cream/90 backdrop-blur-xl [@media(prefers-reduced-transparency:reduce)]:bg-cream print:hidden">
         <div className="pt-safe px-safe pb-3">
           <div className={`mx-auto flex items-center justify-between ${width}`}>
             <Link to="/" aria-label="ChickAA home" className="rounded-xl">
               <BrandLockup size="sm" />
             </Link>
+            <button className="ml-auto min-h-11 min-w-11 rounded-full text-sm font-semibold text-tangerine-600" onClick={switchLanguage}>{chinese?'EN':'中文'}</button>
             {user && (
               <div className="flex items-center gap-2">
                 {user.isAdmin && (
@@ -31,7 +35,7 @@ export function AppShell() {
                     🛡️
                   </Link>
                 )}
-                <Link to="/account" aria-label="Account" className="grid size-11 place-items-center rounded-full hover:bg-ink-900/5">
+                <Link to="/account" aria-label={tr("Account")} className="grid size-11 place-items-center rounded-full hover:bg-ink-900/5">
                   <Avatar name={user.displayName} id={user.id} size="sm" />
                 </Link>
               </div>
@@ -41,6 +45,7 @@ export function AppShell() {
         {user?.disabled && <DisabledBanner />}
         <OfflineBanner lastUpdated={lastUpdated} />
         <WakingBanner />
+        <Outbox />
       </header>
       <main className="flex-1 px-safe pb-safe">
         <div className={`mx-auto w-full pb-8 ${width}`}>
@@ -50,7 +55,7 @@ export function AppShell() {
       <div className="print:hidden">
         <UpdateToast />
       </div>
-    </div>
+    </div></PrivacyGate>
   );
 }
 

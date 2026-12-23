@@ -1,4 +1,6 @@
+import {tr} from '../lib/language.ts';
 import { ChevronRight, Link2, Plane, Plus } from 'lucide-react';
+import {Annual} from '../components/TravelTools.tsx';
 import { TravelArt } from '../components/TravelArt.tsx';
 import type { TripListResponse, TripSummary } from '@chickaa/contracts';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -25,11 +27,11 @@ export function MyTripsScreen() {
     <div className="space-y-6 pt-6">
       <div>
         <p className="text-sm font-semibold text-ink-500">Hi {me.displayName}</p>
-        <h1 className="text-[2.125rem] font-bold tracking-tight">My trips</h1>
+        <h1 className="text-[2.125rem] font-bold tracking-tight">{tr("My trips")}</h1>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <ButtonLink to="/trips/new" needsNetwork><Plus aria-hidden size={20} /> New trip</ButtonLink>
+        <ButtonLink to="/trips/new" needsNetwork><Plus aria-hidden size={20} /> {tr("New trip")}</ButtonLink>
         <JoinByLinkButton />
       </div>
 
@@ -40,16 +42,17 @@ export function MyTripsScreen() {
       ) : trips.length === 0 ? (
         <Card className="text-center">
           <TravelArt className="mx-auto w-48 max-w-full text-tangerine-600" />
-          <h2 className="mt-2 font-bold">No trips yet</h2>
-          <p className="mt-1 text-sm text-ink-700">Start one and invite your friends, or open an invite link someone sent you.</p>
+          <h2 className="mt-2 font-bold">{tr("No trips yet")}</h2>
+          <p className="mt-1 text-sm text-ink-700">{tr("Start one and invite your friends, or open an invite link someone sent you.")}</p>
         </Card>
       ) : (
         <>
-          {active.length > 0 && <TripList title="Current trips" trips={active} />}
-          {done.length > 0 && <TripList title="Finished" trips={done} />}
+          {active.length > 0 && <TripList title={tr("Current trips")} trips={active} />}
+          {done.length > 0 && <TripList title={tr("Finished")} trips={done} />}
         </>
       )}
 
+      <Annual trips={trips}/>
       <InstallCard />
     </div>
   );
@@ -79,7 +82,7 @@ function TripList({ title, trips }: { title: string; trips: TripSummary[] }) {
               </div>
               <div className="flex flex-col items-end gap-1">
                 <Badge>{t.baseCurrency}</Badge>
-                {t.myRole === 'owner' && <Badge tone="brand">Owner</Badge>}
+                {t.myRole === 'owner' && <Badge tone="brand">{tr("Owner")}</Badge>}
               </div>
               <ChevronRight aria-hidden size={18} className="text-ink-500" />
             </Link>
@@ -114,7 +117,7 @@ function JoinByLinkButton() {
   if (!open) {
     return (
       <Button variant="secondary" needsNetwork onClick={() => setOpen(true)}>
-        <Link2 aria-hidden size={20} /> Join a trip
+        <Link2 aria-hidden size={20} /> {tr("Join a trip")}
       </Button>
     );
   }
@@ -123,7 +126,7 @@ function JoinByLinkButton() {
       <Card>
         <form onSubmit={submit} className="space-y-3">
           <TextField
-            label="Paste the invite link"
+            label={tr("Paste the invite link")}
             placeholder="https://…/join/…"
             value={value}
             onChange={(e) => {
@@ -138,13 +141,13 @@ function JoinByLinkButton() {
           />
           <div className="grid grid-cols-3 gap-2">
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
-              Cancel
+              {tr("Cancel")}
             </Button>
             <Button type="button" variant="secondary" onClick={paste}>
-              Paste
+              {tr("Paste")}
             </Button>
             <Button type="submit" disabled={!value}>
-              Open
+              {tr("Open")}
             </Button>
           </div>
         </form>

@@ -1,3 +1,4 @@
+import {tr} from '../lib/language.ts';
 import { useFreshMe } from '../auth/useFreshMe.ts';
 import type { Expense, ExpenseRevisionsResponse } from '@chickaa/contracts';
 import { formatPercent } from '@chickaa/core';
@@ -37,7 +38,7 @@ export function ExpenseDetailScreen() {
   // Receipts don't touch the money, so they can be added on finished trips too.
   const canChangeReceipt = !e.deleted && !me.disabled && (trip.myRole === 'owner' || (trip.myRole === 'member' && e.createdBy === me.id));
   const foreign = e.currency !== e.baseCurrency;
-  const who = (id: string) => (id === me.id ? 'You' : nameOf(id));
+  const who = (id: string) => (id === me.id ? tr("You") : nameOf(id));
 
   const remove = async () => {
     if (!window.confirm(`Delete “${e.description}”? Balances will update. It stays in the history.`)) return;
@@ -74,7 +75,7 @@ export function ExpenseDetailScreen() {
       </Card>
 
       <Card>
-        <h2 className="font-bold">Paid by</h2>
+        <h2 className="font-bold">{tr("Paid by")}</h2>
         <ul className="mt-2 divide-y divide-ink-900/5">
           {e.payers.map((p) => (
             <li key={p.userId} className="flex items-center gap-3 py-2">
@@ -133,7 +134,7 @@ export function ExpenseDetailScreen() {
           <ol className="mt-2 space-y-1 text-sm text-ink-700">
             {history.data.revisions.map((r) => (
               <li key={r.version}>
-                {r.actor.userId === me.id ? 'You' : r.actor.displayName} {r.action === 'create' ? 'added' : r.action === 'update' ? 'edited' : 'deleted'} it{' '}
+                {r.actor.userId === me.id ? tr("You") : r.actor.displayName} {r.action === 'create' ? 'added' : r.action === 'update' ? 'edited' : 'deleted'} it{' '}
                 <span className="text-ink-500">{relativeTime(r.createdAt)}</span>
               </li>
             ))}

@@ -1,3 +1,5 @@
+import {tr} from '../lib/language.ts';
+import { post,errorMessage } from '../api/client.ts';
 import { useState } from 'react';
 import type { Member } from '@chickaa/contracts';
 import { formatAmount, type CurrencyCode } from '@chickaa/core';
@@ -12,7 +14,7 @@ export function ItemSplit({
   currency,
   total,
   seed,
-  scan,
+  scan,tripId,description,
   apply,
   cancel,
 }: {
@@ -20,14 +22,15 @@ export function ItemSplit({
   currency: CurrencyCode;
   total: bigint | null;
   seed: number;
-  scan?: Scan;
+  scan?: Scan;tripId:string;description:string;
   apply: (exact: Record<string, string>) => void;
   cancel: () => void;
 }) {
   const ids = members.map((m) => m.userId);
   const blank = { name: '', amount: '', people: ids, quantity: '1', discount: false };
   const [rows, setRows] = useState<Item[]>(() => (scan?.lines.length ? scan.lines.map((r) => ({ ...blank, ...r })) : [blank]));
-  const [fees, setFees] = useState(['', '', '', '']);
+  const [fees, setFees] = useState(scan?.currency===currency&&scan.fees?scan.fees:['', '', '', '']);
+  const [notice,setNotice]=useState('');
   useUnsavedChanges(true);
   const result = splitItems(rows, ids, fees, currency, seed);
   function update(i: number, patch: Partial<Item>) {
@@ -37,7 +40,7 @@ export function ItemSplit({
     <section className="my-3 space-y-3 rounded-2xl bg-cream p-3">
       <h3 className="font-bold">Split by item · {currency}</h3>
       <p className="text-sm">
-        Check each unit price and choose who shared it. Applying replaces the split with exact amounts. Only the resulting shares are saved.
+        Check each unit price and choose who shared it. Applying replaces the split with exact amounts. Shared drafts are visible to trip members. Check scanned fees before applying.
       </p>
       {rows.map((row, i) => (
         <fieldset key={i} className="space-y-2 border-b border-ink-900/10 pb-3">
@@ -111,6 +114,10 @@ export function ItemSplit({
       ) : (
         <p>Check every price, quantity, assignment and discount.</p>
       )}
+      <Button type="button" variant="secondary" block needsNetwork onClick={async()=>{
+        try{await post('/trips/'+tripId+'/board',{op:'share',title:description||'Shared meal',currency,fees,rows});setNotice('Shared. Return to the trip to choose items with everyone.')}catch(e){setNotice(errorMessage(e))}
+      }}>{tr("Let everyone choose items")}</Button>
+      {notice&&<p role="status">{notice}</p>}
       <Button
         block
         type="button"
@@ -122,10 +129,10 @@ export function ItemSplit({
             );
         }}
       >
-        Apply item split
+        {tr("Apply item split")}
       </Button>
       <Button block type="button" variant="ghost" onClick={cancel}>
-        Discard item changes
+        {tr("Discard item changes")}
       </Button>
     </section>
   );

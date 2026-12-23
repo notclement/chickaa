@@ -94,7 +94,7 @@ adminRoutes.get('/users', async (c) => {
   const tripList = await allTrips(db, currentUser(c).id, c.var.config.timeZone);
   const byId = new Map(tripList.map((t, i) => [t.id, { t, i }]));
   // Everyone gets a reference so the admin can look anyone up by it.
-  const missing = await db.select({ id: users.id }).from(users).where(isNull(users.referralCode));
+  const missing = await db.select({ id: users.id }).from(users).where(and(isNull(users.referralCode),sql`${users.username} NOT LIKE 'guest:%'`));
   for (const m of missing) await ensureReferralCode(db, m.id);
   const people = await db
     .select({
@@ -115,6 +115,7 @@ adminRoutes.get('/users', async (c) => {
       lastSeenMs: sql<number | null>`(select (extract(epoch from max(s.last_seen_at)) * 1000)::float8 from sessions s where s.user_id = "users"."id")`,
     })
     .from(users)
+    .where(sql`${users.username} NOT LIKE 'guest:%'`)
     .orderBy(asc(users.createdAt));
   const memberships = await db
     .select({ userId: tripMembers.userId, tripId: tripMembers.tripId, role: tripMembers.role, leftAt: tripMembers.leftAt, createdBy: trips.createdBy })

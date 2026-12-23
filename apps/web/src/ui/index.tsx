@@ -1,3 +1,4 @@
+import {tr} from '../lib/language.ts';
 import { ChevronLeft } from 'lucide-react';
 import { forwardRef, useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { useState as useStateUi } from 'react';
@@ -174,7 +175,7 @@ export function ScreenTitle({ title, subtitle, back, action }: { title: string; 
             onClick={() => (back === true ? navigate(-1) : navigate(back))}
             className="-ml-2 mb-1 inline-flex min-h-11 items-center gap-1 rounded-xl px-2 font-medium text-tangerine-600 active:bg-ink-900/5"
           >
-            <ChevronLeft aria-hidden size={20} /> Back
+            <ChevronLeft aria-hidden size={20} /> {tr("Back")}
           </button>
           {action}
         </div>

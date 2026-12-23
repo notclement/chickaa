@@ -1,5 +1,8 @@
-import { stripInvisible, SUPPORT_TELEGRAM, type BalancesResponse, type SettlementResponse } from '@chickaa/contracts';
-import { planSettlement, verifySettlement } from '@chickaa/core';
+import { stripInvisible, SUPPORT_TELEGRAM, type TripBoard, type BalancesResponse, type SettlementResponse } from '@chickaa/contracts';
+import {z} from 'zod';
+import {body} from '../lib/http.ts';
+import {sniffImage} from './avatars.ts';
+import { parseAmount, isCurrencyCode,planSettlement, verifySettlement } from '@chickaa/core';
 import { schema, type Db } from '@chickaa/db';
 import { and, asc, eq, inArray, isNotNull, isNull, max } from 'drizzle-orm';
 import { Hono } from 'hono';
@@ -44,7 +47,10 @@ function plan(b: BalancesResponse) {
 export async function settlementView(db: Db, trip: TripRow): Promise<SettlementResponse> {
   const balances = await tripBalances(db, trip);
   const allZero = balances.balances.every((b) => b.net === '0');
-  const earlier = await earlierPayments(db, trip.id);
+  const earlier = [
+    ...await earlierPayments(db, trip.id),
+    ...((trip.board as TripBoard).payments??[]).map(p=>({...p,status:'confirmed' as const,settledOutside:false,settledOutsideBy:null}))
+  ];
 
   if (trip.status === 'active') {
     const p = plan(balances);
@@ -118,6 +124,7 @@ settlementRoutes.post('/:id/complete', async (c) => {
     if (!row || row.deletedAt) throw notFound('Trip not found');
     if (row.status !== 'active') throw new HttpError(409, 'TRIP_LOCKED', 'This trip is already finished');
 
+    if((row.board as TripBoard).flags?.length)throw new HttpError(409,'CONFLICT','Resolve flagged expenses in Group tools first.');
     const balances = await tripBalances(t, row);
     const p = plan(balances);
     // Financial integrity: independently re-check the plan settles every balance to the cent.
@@ -253,8 +260,66 @@ const WHO_MSG = {
   owner: 'Only the trip creator can mark a transfer as settled another way',
 } as const;
 
+// The recipient confirms a real payment. Check the quoted outstanding amount under
+// the trip lock to prevent stale partial payments from applying to a different plan.
+settlementRoutes.post('/:id/received',async c=>{
+ const tripId=uuidParam(c,'id'),me=currentUser(c);
+ const input=await body(c,z.object({id:z.uuid(),transfer:z.uuid().nullable(),from:z.uuid(),to:z.uuid(),expected:z.string().regex(/^\d+$/),amount:z.string().max(20),actual:z.string().max(20),currency:z.string()}));
+ await membership(c.var.db,tripId,me.id);
+ const fresh=await c.var.db.transaction(async tx=>{
+   const db=tx as unknown as Db;
+   await tx.select({id:trips.id}).from(trips).where(eq(trips.id,tripId)).for('update');
+   const {trip,role}=await membership(db,tripId,me.id);
+   const b=trip.board as TripBoard;
+   if(input.to!==me.id&&!(role==='owner'&&b.guests?.includes(input.to)))throw forbidden('Only the recipient may confirm.');
+   if(b.payments?.some(p=>p.id===input.id))return trip;
+   if(input.transfer)await tx.select({id:settlements.id}).from(settlements).where(and(eq(settlements.tripId,tripId),eq(settlements.id,input.transfer))).for('update');
+   const view=await settlementView(db,trip);
+   const due=view.transfers.find(t=>t.fromUserId===input.from&&t.toUserId===input.to&&t.id===input.transfer&&t.amount===input.expected&&t.status!=='confirmed'&&t.status!=='cancelled');
+   if(!due)throw new HttpError(409,'CONFLICT','Balance changed. Refresh before recording payment.');
+   let n:bigint;
+   try{
+     if(!isCurrencyCode(trip.baseCurrency)||!isCurrencyCode(input.currency))throw Error();
+     n=parseAmount(input.amount,trip.baseCurrency);
+     const paid=parseAmount(input.actual,input.currency);
+     if(n<=0n||n>BigInt(due.amount)||paid<=0n||(input.currency===trip.baseCurrency&&paid!==n))throw Error();
+   }catch{throw new HttpError(400,'VALIDATION','Check both amounts and the outstanding balance.')}
+   if(due.id){
+     const remaining=BigInt(due.amount)-n;
+     const status=remaining?'pending':'cancelled';
+     await tx.update(settlements).set({status,...(remaining?{amount:remaining}:{}),updatedAt:new Date(),settledOutside:false,settledOutsideBy:null}).where(eq(settlements.id,due.id));
+     await tx.insert(settlementEvents).values({settlementId:due.id,actorUserId:me.id,fromStatus:due.status,toStatus:status,note:'Received '+input.currency+' '+input.actual+' against '+trip.baseCurrency+' '+input.amount});
+   }
+   (b.payments??=[]).push({id:input.id,fromUserId:input.from,toUserId:input.to,amount:String(n),currency:trip.baseCurrency,received:input.currency+' '+input.actual,actor:me.id,updatedAt:new Date().toISOString()});
+   await tx.update(trips).set({board:b}).where(eq(trips.id,tripId));
+   return {...trip,board:b};
+ });
+ return c.json(await settlementView(c.var.db,fresh));
+});
+
 export const transferRoutes = new Hono<Env>();
 transferRoutes.use('*', requireAuth);
+
+transferRoutes.on(['PUT','GET','DELETE'],'/:id/proof',async c=>{
+ const db=c.var.db,me=currentUser(c),id=uuidParam(c,'id'),proof=schema.paymentProofs;
+ const [s]=await db.select().from(settlements).where(eq(settlements.id,id));
+ if(!s)throw notFound();
+ await membership(db,s.tripId,me.id);
+ const payer=me.id===s.fromUserId;
+ if(!payer&&me.id!==s.toUserId)throw forbidden();
+ if(c.req.method==='GET'){
+   const [file]=await db.select().from(proof).where(eq(proof.settlementId,id));
+   if(!file)throw notFound('No screenshot attached.');
+   return c.body(new Uint8Array(file.image),200,{'Content-Type':file.mime});
+ }
+ if(!payer)throw forbidden();
+ if(c.req.method==='DELETE'){await db.delete(proof).where(eq(proof.settlementId,id));return c.json({ok:true})}
+ if(!me.supporter.active)throw forbidden('Uploading proof requires Supporter access.');
+ const image=Buffer.from(await c.req.arrayBuffer()),mime=sniffImage(image);
+ if(!mime||image.length>300*1024)throw new HttpError(400,'VALIDATION','Use a JPEG or WebP up to 300 KB.');
+ await db.insert(proof).values({settlementId:id,image,mime}).onConflictDoUpdate({target:proof.settlementId,set:{image,mime}});
+ return c.json({ok:true});
+});
 
 for (const action of Object.keys(RULES) as Action[]) {
   transferRoutes.post(`/:id/${action}`, async (c) => {
@@ -276,7 +341,9 @@ for (const action of Object.keys(RULES) as Action[]) {
     await db.transaction(async (tx) => {
       const [s] = await tx.select().from(settlements).where(eq(settlements.id, id)).for('update');
       if (!s) throw notFound('Transfer not found');
-      const allowed = rule.who === 'payer' ? s.fromUserId === me.id : rule.who === 'recipient' ? s.toUserId === me.id : role === 'owner';
+      const guests=(trip.board as TripBoard).guests??[];
+      const represents=(id:string)=>id===me.id||(role==='owner'&&guests.includes(id));
+      const allowed = rule.who === 'payer' ? represents(s.fromUserId) : rule.who === 'recipient' ? represents(s.toUserId) : role === 'owner';
       if (!allowed) throw forbidden(WHO_MSG[rule.who]);
       // Owner settling someone else's transfer only claims it; the recipient has the final say.
       const to: Status = action === 'settle-outside' && s.toUserId !== me.id ? 'sent' : rule.to;

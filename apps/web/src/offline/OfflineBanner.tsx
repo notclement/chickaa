@@ -11,7 +11,7 @@ export function OfflineBanner({ lastUpdated }: { lastUpdated?: Date | undefined 
     <div role="status" className="bg-ink-900 text-cream text-sm px-safe py-2">
       <div className="mx-auto flex max-w-xl items-center justify-center gap-2">
         <span aria-hidden className="inline-block size-2 rounded-full bg-sun-400" />
-        <span className="font-semibold">Offline · view only</span>
+        <span className="font-semibold">Offline · saved data</span><span className="text-xs">You can queue new expenses</span>
         {lastUpdated && (
           <span className="text-cream/70">
             · Last updated{' '}

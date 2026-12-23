@@ -1,0 +1,154 @@
+import { expect, test } from '@playwright/test';
+import { tripWithTwo } from './helpers.ts';
+
+test('guests, wallet and mutual couples stay scoped to their trip', async ({ page, browser }) => {
+  const { bob, bobCtx } = await tripWithTwo(page, browser);
+  await page.getByText('Group tools & activity').click();
+  await page.getByText('Add a guest').click();
+  await page.getByLabel('Guest name').fill('Charlie');
+  await page.getByRole('button', { name: 'Add guest' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Charlie (guest)' })).toBeVisible();
+  await page.getByText(/Shared wallet ·/).click();
+  await page.getByLabel(/Wallet amount/).fill('20');
+  await page.getByLabel('Wallet note').fill('Deposit');
+  await page.getByRole('button', { name: 'Contribute' }).click();
+  await expect(page.getByText('Shared wallet · S$20.00')).toBeVisible();
+  await page.getByText(/Couples mode/).click();
+  await page.getByLabel('My partner').selectOption({ label: 'Bob' });
+  await expect(page.getByLabel('My partner')).toBeEnabled();
+  await bob.getByText('Group tools & activity').click();
+  await bob.getByText(/Couples mode/).click();
+  await bob.getByLabel('My partner').selectOption({ label: 'Alice' });
+  await expect(bob.getByText('Couples mode · Alice')).toBeVisible();
+  await bobCtx.close();
+});
+test('offline queue syncs one expense when online again', async ({ page, browser }) => {
+  const { bobCtx } = await tripWithTwo(page, browser);
+  await expect(page.getByTestId('trip-total')).toContainText('0.00');
+  await page.context().setOffline(true);
+  await page.getByRole('link', { name: /Add expense/ }).click();
+  await page.getByLabel('Amount', { exact: true }).fill('18');
+  await page.getByLabel('What was it for?').fill('Train tickets');
+  await page.getByRole('button', { name: 'Queue expense' }).click();
+  await expect(page.getByText(/1 queued or scheduled/)).toBeVisible();
+  await page.context().setOffline(false);
+  await expect(page.getByTestId('trip-total')).toContainText('18.00', { timeout: 10000 });
+  await bobCtx.close();
+});
+test('recipient records a partial foreign payment without closing trip', async ({ page, browser }) => {
+  const { bobCtx } = await tripWithTwo(page, browser);
+  await page.getByRole('link', { name: /Add expense/ }).click();
+  await page.getByLabel('Amount', { exact: true }).fill('100');
+  await page.getByLabel('What was it for?').fill('Lunch');
+  await page.getByRole('button', { name: /^Save/ }).click();
+  await page.getByTestId('settle-entry').click();
+  await page.getByText('Payment options').click();
+  await page.getByLabel(/Credit against balance/).fill('10');
+  await page.getByLabel('Currency received').selectOption('JPY');
+  await page.getByLabel(/Actual payment/).fill('1100');
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Record money received' }).click();
+  await expect(page.getByTestId('paid-earlier')).toContainText('JPY 1100');
+  await expect(page.getByTestId('transfer')).toContainText('S$40.00');
+  await bobCtx.close();
+});
+test('language choice persists and compares access before sign-up', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '中文' }).click();
+  await expect(page.getByRole('heading', { name: /一起旅行/ })).toBeVisible();
+  await page.getByText('比较免费版和支持者功能').click();
+  await expect(page.getByText('所有人免费使用')).toBeVisible();
+  await page.getByRole('link', { name: '登录' }).click();
+  await expect(page.getByLabel('密码', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '欢迎回来' })).toBeVisible();
+});
+test('shared bill balances only after both members select and creator saves', async ({ page, browser }) => {
+  const { bob, bobCtx, tripUrl } = await tripWithTwo(page, browser);
+  await page.getByRole('link', { name: /Add expense/ }).click();
+  await page.getByLabel('What was it for?').fill('Supper');
+  await page.getByRole('button', { name: /Split by item/ }).click();
+  await page.getByLabel('Item 1', { exact: true }).fill('Tea');
+  await page.getByLabel('Unit price').fill('10');
+  await page.getByLabel('Tax', { exact: true }).fill('1');
+  await page.getByRole('button', { name: 'Let everyone choose items' }).click();
+  await expect(page.getByText(/Shared. Return/)).toBeVisible();
+  await bob.goto(tripUrl);
+  await bob.getByRole('button', { name: /Tea ×/ }).click();
+  await expect(bob.getByText(/Your share S\$11/)).toBeVisible();
+  await page.goto(tripUrl);
+  await page.getByRole('button', { name: /Tea ×/ }).click();
+  await expect(page.getByText(/Your share S\$5.50/)).toBeVisible();
+  await page.getByRole('link', { name: /Add expense/ }).click();
+  await page.getByRole('button', { name: 'Use these shares' }).click();
+  await bob.getByRole('button', { name: /Tea ×/ }).click();
+  await expect(bob.getByText(/Your share S\$0/)).toBeVisible();
+  await page.getByRole('button', { name: /^Save ·/ }).click();
+  await expect(page.getByText(/Receipt selections changed/)).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Use these shares' }).click();
+  await page.getByRole('button', { name: /^Save ·/ }).click();
+  await expect(page.getByTestId('trip-total')).toContainText('11.00');
+  await expect(page.getByText(/Choose your items/)).toHaveCount(0);
+  await bobCtx.close();
+});
+
+test('push key persists and free members cannot create paid groups', async ({ page, browser }) => {
+  const { bobCtx, tripUrl } = await tripWithTwo(page, browser);
+  const getKey = async () => (await (await page.request.get('/api/v1/options/push')).json()).key;
+  const key = await getKey();
+  expect(key).toMatch(/^[A-Za-z0-9_-]{87}$/);
+  expect(await getKey()).toBe(key);
+  const id = tripUrl.match(/[0-9a-f-]{36}/i)![0];
+  const submit = (data: object) =>
+    page.request.post('/api/v1/trips/' + id + '/board', {
+      data,
+      headers: { 'X-Requested-With': 'chickaa', Origin: new URL(tripUrl).origin },
+    });
+  expect((await submit({ op: 'wallet', amount: '1', note: 'deposit', spend: false })).status()).toBe(200);
+  expect((await submit({ op: 'group', title: 'Friends', members: [id] })).status()).toBe(403);
+  await bobCtx.close();
+});
+
+test('a flag blocks finishing, then partial receipts settle the locked plan exactly once', async ({ page, browser }) => {
+  const { bob, bobCtx, tripUrl } = await tripWithTwo(page, browser);
+  await page.getByRole('link', { name: /Add expense/ }).click();
+  await page.getByLabel('Amount', { exact: true }).fill('100');
+  await page.getByLabel('What was it for?').fill('Tickets');
+  await page.getByRole('button', { name: /^Save/ }).click();
+  await expect(page.getByTestId('trip-total')).toContainText('100.00');
+  await bob.goto(tripUrl);
+  await bob.getByText('Group tools & activity').click();
+  await bob.getByText(/Review expenses ·/).click();
+  await bob.getByLabel('Expense to review').selectOption({ index: 1 });
+  await bob.getByLabel('What needs checking?').fill('Check currency');
+  await bob.getByRole('button', { name: 'Flag expense' }).click();
+  await expect(bob.getByText(/Review expenses · 1/)).toBeVisible();
+  await page.getByTestId('settle-entry').click();
+  page.on('dialog', (d) => d.accept());
+  const finish = page.getByRole('button', { name: 'Finish trip & settle up' });
+  await finish.click();
+  await expect(page.getByText(/Resolve flagged expenses/)).toBeVisible();
+  await page.goto(tripUrl);
+  await page.getByText('Group tools & activity').click();
+  await page.getByText(/Review expenses ·/).click();
+  await page.getByRole('button', { name: 'Resolve' }).click();
+  await expect(page.getByText(/Review expenses · 0/)).toBeVisible();
+  await page.getByTestId('settle-entry').click();
+  await finish.click();
+  await expect(page.getByTestId('progress')).toContainText('0 of 1');
+  await page.getByText('Payment options').click();
+  await page.getByLabel(/Credit against balance/).fill('15');
+  await page.getByLabel('Your PayNow mobile').fill('81234567');
+  await page.getByRole('button', { name: 'Show my PayNow QR' }).click();
+  await expect(page.getByAltText('Personal PayNow QR')).toBeVisible();
+  const record = page.getByRole('button', { name: 'Record money received' });
+  await record.click();
+  await expect(page.getByTestId('transfer')).toContainText('S$35.00');
+  await page.getByText('Payment options').click();
+  await record.click();
+  await expect(page.getByTestId('fully-settled')).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('fully-settled')).toBeVisible();
+  await bobCtx.close();
+});

@@ -1,3 +1,4 @@
+import {tr} from '../lib/language.ts';
 import type { Expense } from "@chickaa/contracts";
 import { useRef, useState } from "react";
 import { api, errorMessage } from "../api/client.ts";
@@ -105,7 +106,7 @@ export function ReceiptCard({
                   needsNetwork
                   onClick={() => void remove()}
                 >
-                  Remove
+                  {tr("Remove")}
                 </Button>
               )}
               <input

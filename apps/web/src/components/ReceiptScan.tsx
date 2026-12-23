@@ -1,3 +1,4 @@
+import {tr} from '../lib/language.ts';
 import { useEffect, useRef, useState } from 'react';
 import { parseReceipt, recognize, type Scan } from '../lib/receipt.ts';
 import { Button, Card, FormError } from '../ui/index.tsx';
@@ -77,7 +78,7 @@ export function ReceiptScan({
     <Card className="mb-4">
       {!photo ? (
         <>
-          <p className="text-sm font-bold">Scan receipt · Supporter preview</p>
+          <p className="text-sm font-bold">{tr("Scan receipt · Supporter preview")}</p>
           <p className="mt-1 text-xs text-ink-700">Read on this device. The first scan downloads the reader. Review before saving.</p>
           <label className="flex gap-2 py-2 text-sm">
             <input type="checkbox" checked={chinese} onChange={(e) => setChinese(e.target.checked)} /> Include simplified Chinese
@@ -138,16 +139,16 @@ export function ReceiptScan({
                 type="button"
                 block
                 onClick={() => {
-                  onApply({ ...selected, lines: scan.lines, charges: scan.charges }, share ? photo : undefined);
+                  onApply({ ...selected, lines: scan.lines, charges: scan.charges, fees: scan.fees }, share ? photo : undefined);
                   clear();
                 }}
               >
-                Apply selected fields
+                {tr("Apply selected fields")}
               </Button>
             </>
           )}
           <Button type="button" variant="ghost" block onClick={clear}>
-            Cancel scan
+            {tr("Cancel scan")}
           </Button>
         </>
       )}

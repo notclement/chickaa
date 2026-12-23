@@ -1,3 +1,4 @@
+import {tr} from '../lib/language.ts';
 import type { SettlementResponse } from '@chickaa/contracts';
 import { Link } from 'react-router';
 import { money } from '../lib/money.ts';
@@ -13,14 +14,14 @@ export function WhoOwesWho({ tripId, data, me, nameOf }: { tripId: string; data:
   const rows = data.transfers
     .filter((t) => t.status !== 'cancelled')
     .sort((a, b) => Number(b.fromUserId === me || b.toUserId === me) - Number(a.fromUserId === me || a.toUserId === me));
-  const who = (id: string) => (id === me ? 'You' : nameOf(id));
+  const who = (id: string) => (id === me ? tr("You") : nameOf(id));
 
   return (
     <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-ink-900/5" data-testid="who-owes-who">
       <div className="flex items-center justify-between">
         <h2 className="font-bold">Who owes who</h2>
         <Link to={`/trips/${tripId}/balances`} className="text-sm font-semibold text-tangerine-600">
-          Balances
+          {tr("Balances")}
         </Link>
       </div>
       {rows.length === 0 ? (

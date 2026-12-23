@@ -1,3 +1,5 @@
+import {tr} from '../lib/language.ts';
+import {PaymentTools} from '../components/PaymentTools.tsx';
 import { SUPPORT_TELEGRAM, type BalancesResponse, type SettlementEventsResponse, type SettlementResponse, type SettlementTransfer, type TripDetail } from '@chickaa/contracts';
 import { formatAmount, isCurrencyCode } from '@chickaa/core';
 import { useState } from 'react';
@@ -14,7 +16,7 @@ const STATUS: Record<SettlementTransfer['status'], { label: string; tone: string
   pending: { label: 'Not paid yet', tone: 'bg-ink-900/5 text-ink-700' },
   sent: { label: 'Sent · waiting for confirmation', tone: 'bg-sun-300/60 text-ink-900' },
   confirmed: { label: 'Received ✓', tone: 'bg-owed/15 text-owed' },
-  disputed: { label: 'Not received', tone: 'bg-owes/10 text-owes' },
+  disputed: { label: tr("Not received"), tone: 'bg-owes/10 text-owes' },
   cancelled: { label: 'Cancelled', tone: 'bg-ink-900/5 text-ink-500 line-through' },
 };
 
@@ -31,7 +33,7 @@ export function SettleUpScreen() {
   if (!s.data || !trip) return <Loading />;
   const data = s.data;
   const owner = trip.myRole === 'owner';
-  const who = (uid: string) => (uid === me.id ? 'You' : nameOf(uid));
+  const who = (uid: string) => (uid === me.id ? tr("You") : nameOf(uid));
 
   const act = async (key: string, path: string, body?: unknown) => {
     setBusy(key);
@@ -47,12 +49,12 @@ export function SettleUpScreen() {
     }
   };
 
-  const mine = data.transfers.filter((t) => t.fromUserId === me.id || t.toUserId === me.id);
-  const others = data.transfers.filter((t) => t.fromUserId !== me.id && t.toUserId !== me.id);
+  const mine = data.transfers.filter((t) => t.status!=='cancelled'&&(t.fromUserId === me.id || t.toUserId === me.id));
+  const others = data.transfers.filter((t) => t.status!=='cancelled'&&t.fromUserId !== me.id && t.toUserId !== me.id);
 
   return (
     <div className="space-y-4">
-      <ScreenTitle title="Settle up" subtitle={trip.name} back={`/trips/${id}`} />
+      <ScreenTitle title={tr("Settle up")} subtitle={trip.name} back={`/trips/${id}`} />
       <FormError message={error} />
 
       {data.state === 'preview' ? (
@@ -88,12 +90,12 @@ export function SettleUpScreen() {
 
       {data.earlier.length > 0 && (
         <section data-testid="paid-earlier">
-          <h2 className="mb-2 text-sm font-bold uppercase tracking-wider text-ink-500">Paid earlier (before the trip was reopened)</h2>
+          <h2 className="mb-2 text-sm font-bold uppercase tracking-wider text-ink-500">{tr("Paid earlier")}</h2>
           <ul className="space-y-2">
             {data.earlier.map((t) => (
               <li key={t.id} className="flex items-center justify-between rounded-3xl bg-white px-4 py-3 text-sm shadow-sm ring-1 ring-ink-900/5">
                 <span>
-                  {who(t.fromUserId)} → {who(t.toUserId)} <span className="text-owed">{t.settledOutside ? 'settled another way ✓' : 'paid ✓'}</span>
+                  {who(t.fromUserId)} → {who(t.toUserId)} {t.received&&<small> · Received {t.received} </small>} <span className="text-owed">{t.settledOutside ? 'settled another way ✓' : 'paid ✓'}</span>
                 </span>
                 <span className="font-bold tabular-nums">{money(t.amount, t.currency)}</span>
               </li>
@@ -172,18 +174,18 @@ function PreviewCard({ data, trip, owner, busy, onFinish }: { data: SettlementRe
       )}
       {owner ? (
         <>
-          <p className="mt-3 text-sm text-ink-500">When the trip’s over, finish it. Expenses lock, and everyone can start paying and confirming.</p>
+          <p className="mt-3 text-sm text-ink-500">Recipients can record payments now. Finish the trip to lock expenses and track transfers.</p>
           <Button needsNetwork
             block
             className="mt-3"
             loading={busy}
             onClick={() => window.confirm('Finish the trip? Expenses will be locked (you can reopen it later).') && onFinish()}
           >
-            Finish trip & settle up
+            {tr("Finish trip & settle up")}
           </Button>
         </>
       ) : (
-        <p className="mt-3 text-sm text-ink-500">This is a preview. When the trip’s over, {ownerName} finishes it and you can start paying.</p>
+        <p className="mt-3 text-sm text-ink-500">Recipients can record payments now. {ownerName} can finish the trip to lock expenses.</p>
       )}
     </Card>
   );
@@ -241,15 +243,16 @@ function TransferCard(props: {
   const { t, me, who, plan } = props;
   const [showHistory, setShowHistory] = useState(false);
   const [copied, setCopied] = useState(false);
-  const iPay = t.fromUserId === me;
-  const iReceive = t.toUserId === me;
+  const guest=(id:string)=>props.owner&&props.nameOf(id).endsWith(' (guest)');
+  const iPay = t.fromUserId === me||guest(t.fromUserId);
+  const iReceive = t.toUserId === me||guest(t.toUserId);
   const busy = (a: string) => props.busy === `${a}:${t.id}`;
   const by = t.settledOutsideBy ? (t.settledOutsideBy === me ? 'you' : props.nameOf(t.settledOutsideBy)) : 'the owner';
   const st = !t.settledOutside
     ? STATUS[t.status]
     : t.status === 'confirmed'
       ? { label: `Settled another way ✓ · marked by ${by}`, tone: 'bg-owed/15 text-owed' }
-      : { label: `${by === 'you' ? 'You' : by} marked it settled another way · waiting for ${who(t.toUserId)}`, tone: 'bg-sun-300/60 text-ink-900' };
+      : { label: `${by === 'you' ? tr("You") : by} marked it settled another way · waiting for ${who(t.toUserId)}`, tone: 'bg-sun-300/60 text-ink-900' };
   const amountPlain = isCurrencyCode(t.currency) ? formatAmount(BigInt(t.amount), t.currency).replaceAll(',', '') : t.amount;
 
   const copy = async () => {
@@ -271,7 +274,7 @@ function TransferCard(props: {
         </div>
         <div className="min-w-0 flex-1">
           <div className="font-semibold">
-            {iPay ? (
+            {guest(t.fromUserId)||guest(t.toUserId)?<>{who(t.fromUserId)} → {who(t.toUserId)}</>:iPay ? (
               <>
                 You pay <b>{who(t.toUserId)}</b>
               </>
@@ -290,6 +293,7 @@ function TransferCard(props: {
         <div className="text-right text-lg font-extrabold tabular-nums">{money(t.amount, t.currency)}</div>
       </div>
 
+      <PaymentTools key={t.amount} t={t} receive={iReceive} act={props.act}/>
       {plan && (
         <div className="mt-3 flex flex-wrap gap-2">
           {iPay && (t.status === 'pending' || t.status === 'disputed') && (
@@ -298,13 +302,13 @@ function TransferCard(props: {
                 {copied ? '✓ Copied' : `Copy ${amountPlain}`}
               </Button>
               <Button needsNetwork className="!min-h-10 flex-1 text-sm" loading={busy('sent')} onClick={() => props.act(`sent:${t.id}`, `/settlements/${t.id}/sent`)}>
-                I’ve sent it
+                {tr("I’ve sent it")}
               </Button>
             </>
           )}
           {iReceive && (t.status === 'sent' || t.status === 'pending' || t.status === 'disputed') && (
             <Button needsNetwork className="!min-h-10 flex-1 text-sm" loading={busy('confirm')} onClick={() => props.act(`confirm:${t.id}`, `/settlements/${t.id}/confirm`)}>
-              Got it ✓
+              {tr("Got it ✓")}
             </Button>
           )}
           {iReceive && t.status === 'sent' && (
@@ -317,7 +321,7 @@ function TransferCard(props: {
                 if (note !== null) void props.act(`dispute:${t.id}`, `/settlements/${t.id}/dispute`, { note });
               }}
             >
-              Not received
+              {tr("Not received")}
             </Button>
           )}
           {props.owner && t.status !== 'confirmed' && t.status !== 'cancelled' && !(t.settledOutside && t.status === 'sent') && (
@@ -359,7 +363,7 @@ function TransferHistory({ id, updatedAt, me }: { id: string; updatedAt: string 
     <ol className="mt-2 space-y-1 border-t border-ink-900/5 pt-2 text-sm text-ink-700">
       {data.events.map((e, i) => (
         <li key={i}>
-          {e.actor.userId === me ? 'You' : e.actor.displayName} {label(e)}
+          {e.actor.userId === me ? tr("You") : e.actor.displayName} {label(e)}
           {e.note && !e.note.startsWith('Settled another way') && <span className="text-ink-500"> · “{e.note}”</span>}
           {e.note?.startsWith('Settled another way: ') && <span className="text-ink-500"> · “{e.note.slice('Settled another way: '.length)}”</span>} <span className="text-ink-500">{relativeTime(e.createdAt)}</span>
         </li>
@@ -412,13 +416,14 @@ function Reminder({text}:{text:string}){
  const message=text+window.location.origin+window.location.pathname;
  const [feedback,setFeedback]=useState('');
  return <details className="mt-3 border-t border-ink-900/10 pt-2 text-sm">
-   <summary className="cursor-pointer py-2 font-semibold">Settlement reminder</summary>
+   <summary className="cursor-pointer py-2 font-semibold">{tr("Settlement reminder")}</summary>
    <p className="select-all break-words">{message}</p>
    <div className="mt-2 flex flex-wrap gap-2">
      <Button variant="secondary" onClick={async()=>{
        try{await navigator.clipboard.writeText(message);setFeedback('Copied')}
        catch{setFeedback('Select the text above to copy.')}
      }}>Copy reminder</Button>
+     <a className="inline-flex min-h-11 items-center font-semibold text-owed" href={'https://wa.me/?text='+encodeURIComponent(message)} target="_blank" rel="noreferrer">WhatsApp</a>
      {typeof navigator.share==='function'&&<Button onClick={async()=>{
        try{await navigator.share({text:message})}catch(e){if((e as Error).name!=='AbortError')setFeedback('Copy the message instead.')}
      }}>Share…</Button>}

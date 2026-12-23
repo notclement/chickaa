@@ -1,3 +1,4 @@
+import {tr} from '../lib/language.ts';
 import type { BalancesResponse } from '@chickaa/contracts';
 import { useParams } from 'react-router';
 import { api, errorMessage } from '../api/client.ts';
@@ -18,7 +19,7 @@ export function BalancesScreen() {
 
   return (
     <div className="space-y-4">
-      <ScreenTitle title="Balances" subtitle={`${trip.name} · in ${data.baseCurrency}`} back={`/trips/${id}`} />
+      <ScreenTitle title={tr("Balances")} subtitle={`${trip.name} · in ${data.baseCurrency}`} back={`/trips/${id}`} />
       <Card className="!p-4">
         <div className="text-sm text-ink-500">Total spent</div>
         <div className="text-2xl font-extrabold tabular-nums">{money(data.totalSpent, data.baseCurrency)}</div>

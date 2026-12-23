@@ -30,3 +30,14 @@ self.addEventListener('message', (event) => {
 // First install only: take control immediately so the very first visit is already offline-ready.
 // Later versions activate only after SKIP_WAITING, i.e. when the user chooses to update.
 clientsClaim();
+
+self.addEventListener('push',event=>{
+ const id=event.data?.json()?.tripId;
+ if(typeof id!=='string'||!/^[-a-f0-9]{36}$/i.test(id))return;
+ event.waitUntil(self.registration.showNotification('ChickAA',{body:'A member added a shared expense.',tag:id,data:{id},icon:'/icons/icon-192.png'}));
+});
+self.addEventListener('notificationclick',event=>{
+ event.notification.close();
+ const id=event.notification.data?.id;
+ if(typeof id==='string'&&/^[-a-f0-9]{36}$/i.test(id))event.waitUntil(self.clients.openWindow('/trips/'+id));
+});

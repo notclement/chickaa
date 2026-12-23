@@ -1,6 +1,6 @@
 # Features
 
-What ChickAA does as of **v1.15.0**. See [PHASES.md](PHASES.md) for what's next.
+What ChickAA does as of **v1.20.0**. See [PHASES.md](PHASES.md) for what's next.
 
 ## Accounts
 - Sign up with a **display name, user ID and password**. No email or phone number.
@@ -50,7 +50,7 @@ What ChickAA does as of **v1.15.0**. See [PHASES.md](PHASES.md) for what's next.
 - A **trip summary** shows total spent, each person's position before and after, and transfers confirmed.
 
 ## Supporter
-- **💛 Supporter**, for a month at a time or for life. Supporters get: the badge; **trip recap** (by category, person and day, fun facts); **export** to CSV and a downloadable or printable PDF summary; **receipt photos** (attach a photo of the receipt to an expense you added; scan separately from the expense form); **early access** to new features. Everything else stays free with no limits. Supporters see a 💛 Supporter card on Account and a list of their extras instead of the payment steps; status changes show without a reload.
+- Supporters receive the optional tools in the [feature comparison](RELEASE-1.20.md). Free members can join and settle a trip, including a trip created by a Supporter.
 - **Become a Supporter:** one-off S$5 by PayNow (QR with your own reference), then message the developer on Telegram; the admin switches on Lifetime.
 - **Invite a friend:** your own link; once a friend has signed up with it and added their first expense in a trip with someone, you both get 1 month as Supporter (stacks, up to 12 months ahead).
 
@@ -68,9 +68,11 @@ What ChickAA does as of **v1.15.0**. See [PHASES.md](PHASES.md) for what's next.
 - Developer credit (Made by Clement · LinkedIn) on Account and the login / sign-up screens.
 - Install to the home screen on iPhone (Share → Add to Home Screen) or Android/desktop (Install button).
 - Full-screen app with icon and launch screen.
-- **Works offline (read-only):** trips, expenses, balances, who owes who and settle-up as last loaded, with a “Last updated” time. Trips are downloaded in the background. Changes need a connection and are greyed out offline. The offline copy is wiped on log out.
+- **Works offline** — queue new expenses and review trips, expenses, balances, who owes who and settle-up as last loaded, with a “Last updated” time. Trips are downloaded in the background. Queued expenses sync when the app reconnects. Edits and settlement need a connection. The offline copy is wiped on log out.
 - "New version ready · Refresh" when an update is out. It waits while you're typing.
 - "Waking up the server…" notice when the free server is starting up.
 
+See [v1.16–1.20 access and setup](RELEASE-1.20.md) for push alerts, activity, reports and other additions.
+
 ## Not included (by design)
-Push notifications, comments, activity feeds, analytics, payments or bank integration. The app records transfers; you make them in your own banking app.
+Comments, direct payments or bank integration. The app records transfers; you make them in your own banking app.

@@ -106,18 +106,18 @@ test.describe('service worker & offline', () => {
     await context.setOffline(true);
     await page.reload();
     // The shell loads from the phone; signing in needs a connection.
-    await expect(page.getByText('Offline · view only')).toBeVisible();
+    await expect(page.getByText('Offline · saved data')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Can’t reach ChickAA' })).toBeVisible();
     await expect(page.getByText('You’re offline. Connect to the internet and try again.')).toBeVisible();
 
     // Deep link that was never visited: still served by the precached shell.
     await page.goto('/some/deep/link/never-visited');
     await expect(page.getByRole('heading', { name: 'Nothing to see here' })).toBeVisible();
-    await expect(page.getByText('Offline · view only')).toBeVisible();
+    await expect(page.getByText('Offline · saved data')).toBeVisible();
 
     await context.setOffline(false);
     await page.goto('/');
-    await expect(page.getByText('Offline · view only')).toHaveCount(0);
+    await expect(page.getByText('Offline · saved data')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: /Travel together/ })).toBeVisible();
   });
 

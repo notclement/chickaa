@@ -1,3 +1,4 @@
+import {tr} from '../lib/language.ts';
 import type {
   ExpenseListResponse,
   CreateExpenseRequest,
@@ -25,6 +26,13 @@ import {
   type SplitInput,
 } from '@chickaa/core';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import {Link} from 'react-router';
+import {useOnline} from '../offline/useOnline.ts';
+import {queue} from '../components/Outbox.tsx';
+import {Markup} from '../components/TravelTools.tsx';
+import {Groups} from '../components/GroupTools.tsx';
+import {BillClaims} from '../components/BillClaims.tsx';
+import {dailyDates,quickEntry} from '../lib/quickEntry.ts';
 import { ItemSplit } from '../components/ItemSplit.tsx';
 import type { Scan } from '../lib/receipt.ts';
 import { ReceiptScan } from '../components/ReceiptScan.tsx';
@@ -32,7 +40,7 @@ import { canUseFeature } from '../lib/supporter.ts';
 import { compressReceipt } from '../lib/compressImage.ts';
 import { useFreshMe } from '../auth/useFreshMe.ts';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { api, ApiRequestError, errorMessage, post } from '../api/client.ts';
+import { api, ApiRequestError, errorMessage } from '../api/client.ts';
 import { useMe } from '../auth/AuthContext.tsx';
 import { CATEGORY } from '../lib/categories.ts';
 import { money, normalizeAmountInput, todayLocal, tryParseAmount } from '../lib/money.ts';
@@ -260,6 +268,11 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
   const me = useMe();
   const navigate = useNavigate();
   useFreshMe();
+  const online=useOnline();
+  const [phrase,setPhrase]=useState(''),[end,setEnd]=useState('');
+  const key='chickaa.user.templates.'+me.id+'.'+trip.id;
+  const [templates,setTemplates]=useState<FormState[]>(()=>{try{return JSON.parse(localStorage.getItem(key)??'[]')}catch{return []}});
+  const [revision,setRevision]=useState<string>();
   const [scan, setScan] = useState<Scan>();
   const [itemizing, setItemizing] = useState(false);
   const [attachment, setAttachment] = useState<File>();
@@ -355,11 +368,19 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
     setTriedSubmit(true);
     setError(undefined);
     setUncertain(false);
-    if (!f.description.trim()) return setError('What was it for?');
+    if (!f.description.trim()) return setError(tr("What was it for?"));
     if (!pv.ok) return setError(pv.error ?? (pv.total ? 'Check the exchange rate' : 'Enter the amount'));
     if (rateSuspicious && !rateConfirmed) return setError('Please confirm the exchange rate (it’s very different from the rate for that date).');
     setBusy(true);
     try {
+      const dates=me.supporter.active&&!existing?dailyDates(f.date,end):[];
+      if(!online&&!existing){
+        if(revision)throw Error('Reconnect to confirm shared selections.');
+        if(attachment||dates.length)throw Error('Remove photos and repeats to queue offline.');
+        const req=toRequest(f,trip.members,suggestion,base,rateSuspicious&&rateConfirmed);
+        queue(me.id,trip.id,{...req,clientId});
+        navigate('/trips/'+trip.id,{replace:true});return;
+      }
       if (!existing && !uncertain && ack !== fingerprint) {
         const { expenses } = await api<ExpenseListResponse>('/trips/' + trip.id + '/expenses');
         const match = expenses.find(
@@ -381,7 +402,11 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
       if (existing) {
         saved = await api<Expense>(`/expenses/${existing.id}`, { method: 'PUT', json: { ...req, version: existing.version } });
       } else {
-        saved = await post<Expense>(`/trips/${trip.id}/expenses`, { ...req, clientId });
+        saved = await api<Expense>(`/trips/${trip.id}/expenses`, {method:'POST',headers:revision?{'X-Receipt-Revision':revision}:{},json:{ ...req, clientId }});
+        if(dates.length){
+          try{queue(me.id,trip.id,{...req,clientId},dates)}
+          catch{window.alert('The first expense is saved, but storage is full. Repeats were not scheduled.')}
+        }
         try {
           localStorage.setItem(lastCurrencyKey(trip.id), f.currency);
         } catch {
@@ -426,10 +451,31 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
   return (
     <>
       <ScreenTitle
-        title={existing ? 'Edit expense' : 'Add expense'}
+        title={existing ? tr("Edit expense") : tr("Add expense")}
         subtitle={trip.name}
         back={existing ? `/expenses/${existing.id}` : `/trips/${trip.id}`}
       />
+      {!existing&&<BillClaims trip={trip} apply={(fields,rev)=>{
+        setRevision(rev);setItemizing(false);
+        if(isCurrencyCode(fields.currency))setF({...initialState(trip,me.id),...fields,currency:fields.currency,splitType:'exact'});
+      }}/>}
+      {revision&&<p className="my-2 text-sm">Saving closes this shared receipt. <button className="underline" onClick={()=>setRevision(undefined)}>Detach</button></p>}
+      {!me.supporter.active&&<Link to="/supporter" className="mb-3 block rounded-xl bg-tangerine-50 p-3 text-sm text-tangerine-700">Supporter · Receipt scanning, templates & daily repeats</Link>}
+      {!existing&&me.supporter.active&&<details className="mb-3 rounded-2xl bg-white p-4">
+        <summary className="cursor-pointer font-semibold">{tr("Quick entry, templates & repeats · Supporter")}</summary>
+        <TextField label={tr("Describe an equal split")} placeholder={me.displayName+' paid 3500 yen for dinner'} value={phrase} onChange={e=>setPhrase(e.target.value)}/>
+        <Button variant="ghost" onClick={()=>{
+          const entry=quickEntry(phrase,trip.members,base as CurrencyCode);
+          if(!entry)return setError('Use a unique member name, e.g. Alice paid 20 SGD for lunch');
+          setError(undefined);setF({...initialState(trip,me.id),...entry,category:suggestCategory(entry.description)??'other'});
+        }}>{tr("Fill expense for review")}</Button>
+        <p className="text-sm">Templates on this device</p>
+        {templates.map((t,i)=><div key={i}><Button variant="ghost" onClick={()=>setF({...t,date:todayLocal()})}>{t.description} · {t.currency} {t.amount}</Button>
+          <Button variant="ghost" onClick={()=>{const next=templates.filter((_,j)=>i!==j);localStorage.setItem(key,JSON.stringify(next));setTemplates(next)}}>{tr("Remove")}</Button></div>)}
+        <Button variant="secondary" disabled={!f.description.trim()||!pv.ok} onClick={()=>{try{const next=[f,...templates].slice(0,20);localStorage.setItem(key,JSON.stringify(next));setTemplates(next)}catch{setError('No storage available')}}}>{tr("Save current form as template")}</Button>
+        <TextField label={tr("Repeat daily through")} type="date" value={end} onChange={e=>setEnd(e.target.value)} hint="Optional. Up to 90 more days. Due entries sync when this account opens online on this device. Signing out clears repeats."/>
+      </details>}
+      {end&&<p>Daily through {end} · {f.currency} {f.amount} each day</p>}
       {repeat && <p className="mb-3 text-sm">New copy with today’s date. Check the payers, split and current rate before saving.</p>}
       {!busy && !itemizing && canUseFeature('receiptScan', me) && (
         <ReceiptScan
@@ -460,7 +506,7 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
         <Card>
           <div className="grid grid-cols-[1fr_auto] gap-3">
             <TextField
-              label="Amount"
+              label={tr("Amount")}
               inputMode="decimal"
               placeholder={CURRENCIES[f.currency].decimals ? '0.00' : '0'}
               value={f.amount}
@@ -468,7 +514,7 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
               autoFocus={!existing}
               className="[&_input]:text-2xl [&_input]:font-extrabold"
             />
-            <SelectField label="Currency" value={f.currency} onChange={(e) => set('currency', e.target.value as CurrencyCode)} className="w-28">
+            <SelectField label={tr("Currency")} value={f.currency} onChange={(e) => set('currency', e.target.value as CurrencyCode)} className="w-28">
               {CURRENCY_CODES.map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -478,7 +524,7 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
           </div>
           <TextField
             className="mt-3"
-            label="What was it for?"
+            label={tr("What was it for?")}
             placeholder="Dinner at Jimbaran"
             value={f.description}
             onChange={(e) => {
@@ -504,12 +550,13 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
               ))}
             </div>
           </fieldset>
-          <TextField className="mt-3" label="Date" type="date" value={f.date} onChange={(e) => set('date', e.target.value || todayLocal())} />
+          <TextField className="mt-3" label={tr("Date")} type="date" value={f.date} onChange={(e) => set('date', e.target.value || todayLocal())} />
           {dateWarning && (
             <p className="mt-1.5 text-sm font-medium text-tangerine-700" data-testid="date-warning">
               ⚠︎ {dateWarning} Still OK to save.
             </p>
           )}
+          {foreign&&suggestion&&<Markup rate={suggestion.rate} apply={v=>{setRateConfirmed(false);setF({...f,rateMode:'manual',manualRate:v})}}/>}
           {foreign && (
             <RateBox
               f={f}
@@ -543,13 +590,13 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
 
         <Card>
           <div className="flex items-center justify-between">
-            <h2 className="font-bold">Paid by</h2>
+            <h2 className="font-bold">{tr("Paid by")}</h2>
             <button
               type="button"
               className="rounded-xl px-2 py-1 text-sm font-semibold text-tangerine-600"
               onClick={() => set('multiPayer', !f.multiPayer)}
             >
-              {f.multiPayer ? 'One person' : 'Several people'}
+              {f.multiPayer ? tr("One person") : tr("Several people")}
             </button>
           </div>
           {!f.multiPayer ? (
@@ -559,7 +606,7 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
                   key={m.userId}
                   selected={f.payer === m.userId}
                   onClick={() => set('payer', m.userId)}
-                  label={m.userId === me.id ? 'You' : m.displayName}
+                  label={m.userId === me.id ? tr("You") : m.displayName}
                   avatarName={m.displayName}
                   id={m.userId}
                   role="radio"
@@ -583,9 +630,10 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
         </Card>
 
         <Card>
-          <h2 className="font-bold">Split</h2>
+          <h2 className="font-bold">{tr("Split")}</h2>
+          {!itemizing&&<Groups id={trip.id} apply={ids=>setF({...f,splitType:'equal',included:Object.fromEntries(trip.members.map(m=>[m.userId,ids.includes(m.userId)]))})}/>}
           {itemizing ? (
-            <ItemSplit
+            <ItemSplit tripId={trip.id} description={f.description}
               members={trip.members}
               currency={f.currency}
               total={totalMinor}
@@ -603,16 +651,16 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
             />
           ) : (
             <Button type="button" variant="secondary" className="mt-3" block onClick={() => setItemizing(true)}>
-              Split by item{scan?.lines.length ? ' · ' + scan.lines.length + ' detected' : ''}
+              {tr("Split by item")}{scan?.lines.length ? ' · ' + scan.lines.length + ' detected' : ''}
             </Button>
           )}
           <div className="mt-3 grid grid-cols-4 gap-1 rounded-2xl bg-ink-900/5 p-1" role="tablist" aria-label="Split method">
             {(
               [
-                ['equal', 'Equally'],
-                ['exact', 'Amounts'],
+                ['equal', tr("Equally")],
+                ['exact', tr("Amounts")],
                 ['percentage', '%'],
-                ['shares', 'Shares'],
+                ['shares', tr("Shares")],
               ] as const
             ).map(([t, label]) => (
               <button
@@ -640,7 +688,7 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
                       className="size-5 accent-tangerine-500"
                     />
                     <Avatar name={m.displayName} id={m.userId} size="sm" />
-                    <span className="flex-1 font-semibold">{m.userId === me.id ? 'You' : m.displayName}</span>
+                    <span className="flex-1 font-semibold">{m.userId === me.id ? tr("You") : m.displayName}</span>
                     <ShareHint share={shareOf(m.userId)} base={base} />
                   </label>
                 </li>
@@ -683,7 +731,7 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
                   <li key={m.userId} className="flex min-h-12 items-center gap-3 py-1">
                     <Avatar name={m.displayName} id={m.userId} size="sm" />
                     <span className="flex-1 font-semibold">
-                      {m.userId === me.id ? 'You' : m.displayName}
+                      {m.userId === me.id ? tr("You") : m.displayName}
                       <span className="block text-xs font-normal">
                         <ShareHint share={shareOf(m.userId)} base={base} />
                       </span>
@@ -708,7 +756,7 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
 
         <Card>
           <label htmlFor="exp-notes" className="mb-1.5 block text-sm font-semibold text-ink-700">
-            Notes (optional)
+            {tr("Notes (optional)")}
           </label>
           <textarea
             id="exp-notes"
@@ -754,8 +802,8 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
           </div>
         )}
         <div className="sticky bottom-safe z-10">
-          <Button type="submit" disabled={itemizing} block loading={busy} needsNetwork className="shadow-lg">
-            {uncertain ? 'Try saving again' : existing ? 'Save changes' : pv.ok ? `Save · ${money(pv.built.total, f.currency)}` : 'Save expense'}
+          <Button type="submit" disabled={itemizing} block loading={busy} needsNetwork={!!existing||me.disabled} className="shadow-lg">
+            {!online&&!existing?tr("Queue expense"):uncertain ? 'Try saving again' : existing ? tr("Save changes") : pv.ok ? `${tr("Save")} · ${money(pv.built.total, f.currency)}` : tr("Save expense")}
           </Button>
         </div>
       </form>
@@ -886,7 +934,7 @@ function PerPerson(props: {
           <li key={m.userId} className="flex items-center gap-3">
             <Avatar name={m.displayName} id={m.userId} size="sm" />
             <span className="min-w-0 flex-1 truncate font-semibold">
-              {m.userId === props.me ? 'You' : m.displayName}
+              {m.userId === props.me ? tr("You") : m.displayName}
               {props.hintFor && <span className="block text-xs font-normal">{props.hintFor(m.userId)}</span>}
             </span>
             <div className="flex w-36 items-center gap-1">

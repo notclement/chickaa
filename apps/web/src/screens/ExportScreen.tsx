@@ -1,3 +1,4 @@
+import {tr} from '../lib/language.ts';
 import { useFreshMe } from '../auth/useFreshMe.ts';
 import type {
   BalancesResponse,
@@ -175,7 +176,7 @@ export function ExportScreen() {
         {title:plan.state==='plan'?'Settlement':'Suggested transfers',rows:plan.transfers.map(t=>nameOf(t.fromUserId)+' → '+nameOf(t.toUserId)+' · '+money(t.amount,cur)+(plan.state==='plan'?' · '+(t.settledOutside&&t.status==='confirmed'?'settled another way':STATUS_WORD[t.status]):''))},
         {title:'Categories',rows:stats!.byCategory.map(r=>CATEGORY[r.category].label+' · '+money(r.total,cur))},
         {title:'Daily spending',rows:stats!.byDay.map(r=>r.date+' · '+money(r.total,cur))},
-        {title:'Expenses',rows:expenses.map(e=>[e.expenseDate,e.description,CATEGORY[e.category].label,money(e.amount,e.currency)+' '+e.currency,e.currency===cur?'':money(e.baseAmount,cur),'Paid by '+people(e.payers,e.currency),'Split '+people(e.splits,e.currency)].filter(Boolean).join(' · '))},
+        {title:tr("Expenses"),rows:expenses.map(e=>[e.expenseDate,e.description,CATEGORY[e.category].label,money(e.amount,e.currency)+' '+e.currency,e.currency===cur?'':money(e.baseAmount,cur),'Paid by '+people(e.payers,e.currency),'Split '+people(e.splits,e.currency)].filter(Boolean).join(' · '))},
       ]);
     } finally {setCreating(false)}
   }
@@ -256,7 +257,7 @@ export function ExportScreen() {
         </header>
 
         <section>
-          <h2 className="font-bold">Balances</h2>
+          <h2 className="font-bold">{tr("Balances")}</h2>
           <table className="mt-1 w-full tabular-nums">
             <thead className="text-left text-xs text-ink-500">
               <tr>
@@ -321,14 +322,14 @@ export function ExportScreen() {
         </section>
 
         <section>
-          <h2 className="font-bold">Expenses</h2>
+          <h2 className="font-bold">{tr("Expenses")}</h2>
           <table className="mt-1 w-full">
             <thead className="text-left text-xs text-ink-500">
               <tr>
-                <th className="py-1 font-semibold">Date</th>
+                <th className="py-1 font-semibold">{tr("Date")}</th>
                 <th className="py-1 font-semibold">What</th>
-                <th className="py-1 font-semibold">Paid by</th>
-                <th className="py-1 text-right font-semibold">Amount</th>
+                <th className="py-1 font-semibold">{tr("Paid by")}</th>
+                <th className="py-1 text-right font-semibold">{tr("Amount")}</th>
               </tr>
             </thead>
             <tbody>

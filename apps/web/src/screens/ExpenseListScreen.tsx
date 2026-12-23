@@ -1,3 +1,4 @@
+import {tr} from '../lib/language.ts';
 import type { ExpenseCategory, ExpenseListResponse } from '@chickaa/contracts';
 import { EXPENSE_CATEGORIES } from '@chickaa/core';
 import { useState } from 'react';
@@ -42,7 +43,7 @@ export function ExpenseListScreen() {
 
   return (
     <div className="space-y-4">
-      <ScreenTitle title="Expenses" subtitle={trip?.name} back={`/trips/${id}`} />
+      <ScreenTitle title={tr("Expenses")} subtitle={trip?.name} back={`/trips/${id}`} />
       {trip?.status === 'active' && trip.myRole !== 'viewer' && (
         <ButtonLink to={`/trips/${id}/expenses/new`} block needsNetwork>
           ＋ Add expense

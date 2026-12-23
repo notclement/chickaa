@@ -1,3 +1,4 @@
+import {tr} from '../lib/language.ts';
 import { ADMIN_USERNAME, type AuthWithRecoveryResponse, type MeResponse } from '@chickaa/contracts';
 import { isReservedUsername } from '@chickaa/core';
 import { useState, type FormEvent } from 'react';
@@ -6,6 +7,7 @@ import { ApiRequestError, errorMessage, post } from '../api/client.ts';
 import { useAuth } from '../auth/AuthContext.tsx';
 import { RecoveryCodePanel } from '../auth/RecoveryCodePanel.tsx';
 import { safeNext } from '../auth/safeNext.ts';
+import {Logins} from '../components/Device.tsx';
 import { MadeBy } from '../components/MadeBy.tsx';
 import { displayNameProblem } from './AccountScreen.tsx';
 import { clearReferral, readReferral } from '../lib/referral.ts';
@@ -59,10 +61,10 @@ export function LoginScreen() {
   return (
     <AuthFrame>
       <Card>
-        <h1 className="text-3xl font-bold tracking-tight">Welcome back</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{tr("Welcome back")}</h1>
         <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
           <TextField
-            label="User ID"
+            label={tr("User ID")}
             autoComplete="username"
             autoCapitalize="none"
             autoCorrect="off"
@@ -71,18 +73,19 @@ export function LoginScreen() {
             onChange={(e) => setUsername(e.target.value)}
             required
           />
-          <TextField label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <TextField label={tr("Password")} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           <FormError message={error} />
           <Button type="submit" block loading={busy} disabled={!username || !password}>
-            Log in
+            {tr("Log in")}
           </Button>
         </form>
+        <Logins/>
         <div className="mt-4 flex justify-between text-sm">
           <Link to={`/recover${qs}`} className="font-semibold text-ink-500 underline-offset-2 hover:underline">
-            Forgot password?
+            {tr("Forgot password?")}
           </Link>
           <Link to={`/register${qs}`} className="font-bold text-tangerine-600">
-            Create account
+            {tr("Create account")}
           </Link>
         </div>
       </Card>
@@ -139,7 +142,7 @@ export function RegisterScreen() {
       <AuthFrame>
         <RecoveryCodePanel
           code={created.recoveryCode}
-          doneLabel="Let’s go"
+          doneLabel={tr("Let’s go")}
           onDone={() => {
             setUser(created.user);
             navigate(next, { replace: true });
@@ -152,7 +155,7 @@ export function RegisterScreen() {
   return (
     <AuthFrame>
       <Card>
-        <h1 className="text-3xl font-bold tracking-tight">Create your account</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{tr("Create your account")}</h1>
         <p className="mt-1 text-sm text-ink-700">No email or phone number needed.</p>
         {referralCode && (
           <p className="mt-3 rounded-2xl bg-sun-300/40 px-3 py-2 text-sm font-medium" data-testid="referral-banner">
@@ -161,7 +164,7 @@ export function RegisterScreen() {
         )}
         <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
           <TextField
-            label="Display name"
+            label={tr("Display name")}
             hint="What friends see on trips, e.g. “Clem”. Letters and numbers only; you can change it any time."
             autoComplete="nickname"
             value={form.displayName}
@@ -170,7 +173,7 @@ export function RegisterScreen() {
             maxLength={40}
           />
           <TextField
-            label="User ID"
+            label={tr("User ID")}
             hint={
               <>
                 For logging in; friends see it as @{typedId || 'yourid'}. <b>It can’t be changed later.</b> Letters, numbers, _ and .
@@ -196,7 +199,7 @@ export function RegisterScreen() {
             />
           )}
           <TextField
-            label="Password"
+            label={tr("Password")}
             type="password"
             hint="At least 8 characters"
             autoComplete="new-password"
@@ -211,13 +214,13 @@ export function RegisterScreen() {
             loading={busy}
             disabled={!form.displayName || !form.username || !form.password || !!reservedHint || (isAdminId && !form.adminSetupCode)}
           >
-            Create account
+            {tr("Create account")}
           </Button>
         </form>
         <p className="mt-4 text-center text-sm text-ink-700">
           Already have one?{' '}
           <Link to={`/login${qs}`} className="font-bold text-tangerine-600">
-            Log in
+            {tr("Log in")}
           </Link>
         </p>
       </Card>
@@ -276,11 +279,11 @@ export function RecoverScreen() {
   return (
     <AuthFrame>
       <Card>
-        <h1 className="text-3xl font-bold tracking-tight">Reset your password</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{tr("Reset your password")}</h1>
         <p className="mt-1 text-sm text-ink-700">Use the recovery code you saved when you signed up.</p>
         <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
           <TextField
-            label="User ID"
+            label={tr("User ID")}
             autoComplete="username"
             autoCapitalize="none"
             autoCorrect="off"
@@ -289,7 +292,7 @@ export function RecoverScreen() {
             error={fields.username}
           />
           <TextField
-            label="Recovery code"
+            label={tr("Recovery code")}
             placeholder="XXXX-XXXX-XXXX-XXXX"
             autoCapitalize="characters"
             autoCorrect="off"
@@ -301,7 +304,7 @@ export function RecoverScreen() {
             className="[&_input]:font-mono"
           />
           <TextField
-            label="New password"
+            label={tr("New password")}
             type="password"
             autoComplete="new-password"
             hint="At least 8 characters"
@@ -316,7 +319,7 @@ export function RecoverScreen() {
         </form>
         <p className="mt-4 text-center text-sm">
           <Link to={`/login${qs}`} className="font-semibold text-ink-500">
-            Back to log in
+            {tr("Back to log in")}
           </Link>
         </p>
       </Card>

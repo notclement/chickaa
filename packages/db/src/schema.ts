@@ -115,6 +115,7 @@ export const trips = pgTable(
     id: id(),
     name: text('name').notNull(),
     description: text('description'),
+    board: jsonb("board").notNull().default({}),
     budget: money('budget'),
     baseCurrency: currency('base_currency').notNull(),
     startDate: date('start_date'),
@@ -336,6 +337,24 @@ export const settlements = pgTable(
     check('settlements_not_self', sql`${t.fromUserId} <> ${t.toUserId}`),
   ],
 );
+
+export const linkedLogins=pgTable('linked_logins',{
+ provider:text('provider').notNull(),subject:text('subject').notNull(),userId:uuid('user_id').notNull().references(()=>users.id,{onDelete:'cascade'})
+},t=>[primaryKey({columns:[t.provider,t.subject]}),unique().on(t.provider,t.userId)]);
+export const pushKeys=pgTable('push_keys',{
+ id:integer('id').primaryKey(),publicKey:text('public_key').notNull(),privateKey:text('private_key').notNull()
+});
+export const pushDevices=pgTable('push_devices',{
+ endpoint:text('endpoint').primaryKey(),userId:uuid('user_id').notNull().references(()=>users.id,{onDelete:'cascade'}),sessionId:uuid('session_id').notNull().references(()=>sessions.id,{onDelete:'cascade'}),keys:jsonb('keys').$type<{auth:string;p256dh:string}>().notNull()
+});
+export const tripCovers=pgTable('trip_covers',{
+ tripId:uuid('trip_id').primaryKey().references(()=>trips.id,{onDelete:'cascade'}),
+ image:bytea('image').notNull(),mime:text('mime').notNull(),version:uuid('version').notNull()
+});
+export const paymentProofs=pgTable('payment_proofs',{
+ settlementId:uuid('settlement_id').primaryKey().references(()=>settlements.id,{onDelete:'cascade'}),
+ image:bytea('image').notNull(),mime:text('mime').notNull()
+});
 
 export const settlementEvents = pgTable(
   'settlement_events',

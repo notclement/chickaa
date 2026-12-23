@@ -3,6 +3,21 @@ import { ADMIN_USERNAME, CURRENCY_CODES, isReservedUsername, EXPENSE_CATEGORIES,
 
 export { ADMIN_USERNAME };
 
+export interface SharedBill {
+  id:string; revision:string; creator:string; title:string; currency:string; fees:string[];
+  rows:{name:string;amount:string;quantity:string;discount:boolean;people:string[]}[];
+}
+export interface TripBoard {
+  payments?:{id:string;fromUserId:string;toUserId:string;amount:string;currency:string;updatedAt:string;received:string;actor:string}[];
+  bill?:SharedBill;
+  guests?:string[];
+  groups?:{id:string;title:string;members:string[]}[];
+  pair?:Record<string,string>;
+  wallet?:{actor:string;amount:string;note:string;date:string}[];
+  flags?:{user:string;expense:string;note:string}[];
+}
+
+
 /** Shared request/response schemas (client + server). Grows phase by phase. */
 
 export const API_VERSION = 'v1' as const;
@@ -225,7 +240,7 @@ export const TripSummary = z.object({
 });
 export type TripSummary = z.infer<typeof TripSummary>;
 
-export const TripDetail = TripSummary.extend({ members: z.array(Member), createdBy: z.string() });
+export const TripDetail = TripSummary.extend({ coverVersion:z.string().nullable().optional(), members: z.array(Member), createdBy: z.string() });
 export type TripDetail = z.infer<typeof TripDetail>;
 
 export const TripListResponse = z.object({ trips: z.array(TripSummary) });
@@ -419,6 +434,7 @@ export const SettlementStatus = z.enum(['pending', 'sent', 'confirmed', 'dispute
 export type SettlementStatus = z.infer<typeof SettlementStatus>;
 
 export const SettlementTransfer = z.object({
+  received:z.string().optional(),
   /** null in a preview (nothing stored yet). */
   id: z.string().nullable(),
   fromUserId: z.string(),

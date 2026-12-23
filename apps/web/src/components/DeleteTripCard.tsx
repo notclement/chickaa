@@ -1,3 +1,4 @@
+import {tr} from '../lib/language.ts';
 import type { BalancesResponse, TripDetail } from '@chickaa/contracts';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -63,7 +64,7 @@ export function DeleteTripCard({ trip }: { trip: TripDetail }) {
           <FormError message={error} />
           <div className="grid grid-cols-2 gap-2">
             <Button variant="ghost" onClick={() => (setOpen(false), setName(''))}>
-              Cancel
+              {tr("Cancel")}
             </Button>
             <Button variant="danger" loading={busy} disabled={name.trim() !== trip.name.trim()} onClick={remove}>
               Delete for everyone

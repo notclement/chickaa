@@ -1,3 +1,4 @@
+import {tr} from '../lib/language.ts';
 import type { Expense } from '@chickaa/contracts';
 import { Link } from 'react-router';
 import { CATEGORY } from '../lib/categories.ts';
@@ -8,7 +9,7 @@ export function ExpenseRow({ e, me, nameOf }: { e: Expense; me: string; nameOf: 
   const paidByMe = e.payers.find((p) => p.userId === me);
   const myShare = e.splits.find((s) => s.userId === me);
   const myNet = BigInt(paidByMe?.baseAmount ?? '0') - BigInt(myShare?.baseAmount ?? '0');
-  const payers = e.payers.length === 1 ? (e.payers[0]!.userId === me ? 'You' : nameOf(e.payers[0]!.userId)) : `${e.payers.length} people`;
+  const payers = e.payers.length === 1 ? (e.payers[0]!.userId === me ? tr("You") : nameOf(e.payers[0]!.userId)) : `${e.payers.length} people`;
   const foreign = e.currency !== e.baseCurrency;
 
   return (

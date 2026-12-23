@@ -1,3 +1,4 @@
+import {tr} from '../lib/language.ts';
 import type { CreatedInvitation, Invitation, InvitationListResponse, TripDetail } from '@chickaa/contracts';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
@@ -63,13 +64,13 @@ export function InviteScreen() {
 
   return (
     <div className="space-y-4">
-      <ScreenTitle title="Invite people" subtitle={trip.data.name} back={`/trips/${id}`} />
+      <ScreenTitle title={tr("Invite people")} subtitle={trip.data.name} back={`/trips/${id}`} />
 
       {created ? (
         <ShareCard trip={trip.data} created={created} onAnother={() => setCreated(null)} />
       ) : (
         <Card>
-          <h2 className="font-bold">New invite link</h2>
+          <h2 className="font-bold">{tr("New invite link")}</h2>
           <p className="mt-1 text-sm text-ink-700">Anyone with the link can join. Share it in your group chat or let friends scan the QR code.</p>
           <div className="mt-4 grid grid-cols-2 gap-3">
             <SelectField label="Link expires" value={expiry} onChange={(e) => setExpiry(Number(e.target.value))}>
@@ -89,13 +90,13 @@ export function InviteScreen() {
           </div>
           <FormError message={error} />
           <Button block className="mt-4" loading={busy} onClick={create}>
-            Create invite link
+            {tr("Create invite link")}
           </Button>
         </Card>
       )}
 
       <Card>
-        <h2 className="font-bold">Your invite links</h2>
+        <h2 className="font-bold">{tr("Your invite links")}</h2>
         <p className="mt-1 text-xs text-ink-500">For security, a link is only shown in full right after you create it. Make a new one any time.</p>
         {list.loading && !list.data ? (
           <Loading />
@@ -180,7 +181,7 @@ function ShareCard({ trip, created, onAnother }: { trip: TripDetail; created: Cr
       </output>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Button variant="secondary" onClick={copy}>
-          {copied ? '✓ Copied' : 'Copy link'}
+          {copied ? '✓ Copied' : tr("Copy link")}
         </Button>
         {canShare ? (
           <Button onClick={share}>Share…</Button>

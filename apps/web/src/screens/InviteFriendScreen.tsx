@@ -1,3 +1,4 @@
+import {tr} from '../lib/language.ts';
 import { useFreshMe } from '../auth/useFreshMe.ts';
 import type { ReferralResponse } from '@chickaa/contracts';
 import { useState } from 'react';
@@ -56,7 +57,7 @@ export function InviteFriendScreen() {
         </output>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Button variant="secondary" onClick={copy}>
-            {copied ? '✓ Copied' : 'Copy link'}
+            {copied ? '✓ Copied' : tr("Copy link")}
           </Button>
           {canShare ? (
             <Button onClick={share}>Share…</Button>

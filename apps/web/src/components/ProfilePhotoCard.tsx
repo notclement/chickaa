@@ -1,3 +1,4 @@
+import {tr} from '../lib/language.ts';
 import type { MeResponse } from '@chickaa/contracts';
 import { useRef, useState } from 'react';
 import { api, errorMessage } from '../api/client.ts';
@@ -58,7 +59,7 @@ export function ProfilePhotoCard() {
             </Button>
             {me.avatarVersion && (
               <Button variant="ghost" className="!min-h-10 text-sm" disabled={busy} onClick={remove}>
-                Remove
+                {tr("Remove")}
               </Button>
             )}
           </div>

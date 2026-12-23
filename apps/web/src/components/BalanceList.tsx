@@ -1,3 +1,4 @@
+import {tr} from '../lib/language.ts';
 import type { BalancesResponse } from '@chickaa/contracts';
 import { money } from '../lib/money.ts';
 import { Avatar } from '../ui/index.tsx';
@@ -9,7 +10,7 @@ export function BalanceList({ data, me, nameOf, detailed = false }: { data: Bala
     <ul className="divide-y divide-ink-900/5">
       {data.balances.map((b) => {
         const net = BigInt(b.net);
-        const name = b.userId === me ? 'You' : nameOf(b.userId);
+        const name = b.userId === me ? tr("You") : nameOf(b.userId);
         return (
           <li key={b.userId} className="flex items-center gap-3 py-2.5" data-testid="balance-row">
             <Avatar name={nameOf(b.userId)} id={b.userId} size="sm" />
@@ -33,7 +34,7 @@ export function BalanceList({ data, me, nameOf, detailed = false }: { data: Bala
                   {money(-net, cur)}
                 </>
               ) : (
-                'settled up'
+                tr("settled up")
               )}
             </div>
           </li>

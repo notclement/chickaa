@@ -1,4 +1,10 @@
+import {tr} from '../lib/language.ts';
 import { ChartPie, CheckCircle2, ChevronRight, FileDown, Plus, Settings, UserPlus, ArrowLeftRight } from 'lucide-react';
+import {TripMedia} from '../components/TripMedia.tsx';
+import {TravelTools} from '../components/TravelTools.tsx';
+import {GroupTools} from '../components/GroupTools.tsx';
+import { BillClaims } from '../components/BillClaims.tsx';
+import {useEffect} from 'react';
 import { useFreshMe } from '../auth/useFreshMe.ts';
 import type { BalancesResponse, ExpenseListResponse, SettlementResponse } from '@chickaa/contracts';
 import { Link, useParams } from 'react-router';
@@ -25,6 +31,11 @@ export function TripScreen() {
   const expenses = useApi(() => api<ExpenseListResponse>(`/trips/${id}/expenses`), [id]);
   const settle = useApi(() => api<SettlementResponse>(`/trips/${id}/settlement`), [id, trip?.status, balances.data?.totalSpent]);
 
+  useEffect(()=>{
+    const refresh=()=>{void balances.reload();void expenses.reload();void settle.reload()};
+    window.addEventListener('expenses-synced',refresh);
+    return ()=>window.removeEventListener('expenses-synced',refresh);
+  },[balances.reload,expenses.reload,settle.reload]);
   if (loading && !trip) return <Loading />;
   if (error) {
     const notFound = error instanceof ApiRequestError && error.status === 404;
@@ -60,11 +71,12 @@ export function TripScreen() {
         subtitle={formatDateRange(trip.startDate, trip.endDate) ?? undefined}
         action={owner && (
           <Link to={`/trips/${trip.id}/edit`} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-ink-700 hover:bg-ink-900/5">
-            <Settings size={17} aria-hidden /> Settings
+            <Settings size={17} aria-hidden /> {tr("Settings")}
           </Link>
         )}
       />
 
+      {!viewer&&expenses.data&&<TripMedia key={trip.id} trip={trip} list={list} refresh={()=>{void reload();void expenses.reload();void balances.reload();void settle.reload()}}/>}
       {viewer && (
         <div className="rounded-2xl bg-ink-900 px-4 py-2 text-sm font-semibold text-cream" data-testid="admin-view">
           🛡️ Admin view · read-only (you’re not in this trip)
@@ -77,26 +89,29 @@ export function TripScreen() {
 
       <section className="grid grid-cols-2 divide-x divide-ink-900/10 overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-ink-900/5 [overflow-wrap:anywhere]">
         <div className="p-4 sm:p-5">
-          <div className="text-sm font-medium text-ink-500">Trip total</div>
+          <div className="text-sm font-medium text-ink-500">{tr("Trip total")}</div>
           <div className="mt-1 text-xl font-bold tracking-tight tabular-nums sm:text-2xl" data-testid="trip-total">
             {balances.data ? money(balances.data.totalSpent, trip.baseCurrency) : '…'}
           </div>
         </div>
         {viewer ? (
           <div className="p-4 sm:p-5">
-            <div className="text-sm font-medium text-ink-500">Expenses</div>
+            <div className="text-sm font-medium text-ink-500">{tr("Expenses")}</div>
             <div className="mt-1 text-xl font-bold tracking-tight tabular-nums sm:text-2xl">{balances.data?.expenseCount ?? '…'}</div>
           </div>
         ) : (
         <div className={`p-4 sm:p-5 ${myNet > 0n ? 'bg-owed/10' : myNet < 0n ? 'bg-owes/10' : 'bg-white'}`}>
-          <div className="text-sm font-medium text-ink-500">{myNet > 0n ? 'You get back' : myNet < 0n ? 'You owe' : 'You’re'}</div>
+          <div className="text-sm font-medium text-ink-500">{myNet > 0n ? tr("You get back") : myNet < 0n ? tr("You owe") : tr("You’re")}</div>
           <div className={`mt-1 text-xl font-bold tracking-tight tabular-nums sm:text-2xl ${myNet > 0n ? 'text-owed' : myNet < 0n ? 'text-owes' : ''}`} data-testid="my-balance">
-            {!balances.data ? '…' : myNet === 0n ? 'settled up' : money(myNet < 0n ? -myNet : myNet, trip.baseCurrency)}
+            {!balances.data ? '…' : myNet === 0n ? tr("settled up") : money(myNet < 0n ? -myNet : myNet, trip.baseCurrency)}
           </div>
         </div>
         )}
       </section>
 
+      {!viewer&&expenses.data&&<TravelTools key={trip.id} trip={trip} list={list}/>}
+      {!viewer&&<GroupTools trip={trip} list={list} refresh={()=>{void reload();void balances.reload();void settle.reload()}}/>}
+      {active&&<BillClaims trip={trip}/>}
       {trip.budget && balances.data && <Budget budget={BigInt(trip.budget)} spent={BigInt(balances.data.totalSpent)} currency={trip.baseCurrency}/>}
       {trip.description && <p className="whitespace-pre-line px-1 text-ink-700">{trip.description}</p>}
 
@@ -114,9 +129,9 @@ export function TripScreen() {
           <span className="flex-1">
             <span className="block font-bold">
               {settle.data.progress.fullySettled
-                ? 'All settled'
+                ? tr("All settled")
                 : trip.status === 'active'
-                  ? 'Settle up'
+                  ? tr("Settle up")
                   : `Settling up · ${settle.data.progress.confirmed} of ${settle.data.progress.total} confirmed`}
             </span>
             <span className="block text-sm text-ink-700">
@@ -138,8 +153,8 @@ export function TripScreen() {
       {(balances.data?.expenseCount ?? 0) > 0 && (
         <section className="grid grid-cols-2 gap-2" data-testid="trip-extras">
           {[
-            { to: `/trips/${trip.id}/recap`, icon: ChartPie, label: 'Trip recap' },
-            { to: `/trips/${trip.id}/export`, icon: FileDown, label: 'Export · PDF / CSV' },
+            { to: `/trips/${trip.id}/recap`, icon: ChartPie, label: tr("Trip recap") },
+            { to: `/trips/${trip.id}/export`, icon: FileDown, label: tr("Export · PDF / CSV") },
           ].map((x) => (
             <Link key={x.to} to={x.to} className="flex items-center gap-2 rounded-3xl bg-white p-4 text-sm font-semibold shadow-sm ring-1 ring-ink-900/5">
               <span aria-hidden className="text-lg">
@@ -158,7 +173,7 @@ export function TripScreen() {
 
       <Card>
         <div className="flex items-center justify-between">
-          <h2 className="font-bold">Recent expenses</h2>
+          <h2 className="font-bold">{tr("Recent expenses")}</h2>
           {list.length > 0 && (
             <Link to={`/trips/${trip.id}/expenses`} className="text-sm font-semibold text-tangerine-600">
               See all {list.length}
@@ -168,7 +183,7 @@ export function TripScreen() {
         {expenses.loading && !expenses.data ? (
           <Loading />
         ) : list.length === 0 ? (
-          <p className="mt-2 text-sm text-ink-500">Nothing yet. Add the first expense: hotel, dinner, taxi…</p>
+          <p className="mt-2 text-sm text-ink-500">{tr("Nothing yet. Add the first expense: hotel, dinner, taxi…")}</p>
         ) : (
           <ul className="divide-y divide-ink-900/5">
             {list.slice(0, 4).map((e) => (
@@ -182,7 +197,7 @@ export function TripScreen() {
 
       <Card>
         <h2 className="font-bold">
-          People <span className="text-ink-500">· {trip.memberCount}</span>
+          {tr("People")} <span className="text-ink-500">· {trip.memberCount}</span>
         </h2>
         <ul className="my-4 flex flex-wrap gap-2">
           {trip.members.map((m) => (
@@ -195,7 +210,7 @@ export function TripScreen() {
         </ul>
         {owner && active ? (
           <ButtonLink to={`/trips/${trip.id}/invite`} variant="secondary" block needsNetwork>
-            <UserPlus size={19} aria-hidden /> Invite people
+            <UserPlus size={19} aria-hidden /> {tr("Invite people")}
           </ButtonLink>
         ) : (
           active && !viewer && <p className="mt-3 text-sm text-ink-500">Want to add someone? Ask {ownerName ?? 'the owner'} for an invite link.</p>
@@ -205,8 +220,8 @@ export function TripScreen() {
       {active && (
         <div className="fixed inset-x-0 bottom-0 z-10 bg-cream/95 px-safe pb-safe pt-3 backdrop-blur-xl print:hidden">
           <div className="mx-auto max-w-xl">
-            <ButtonLink to={`/trips/${trip.id}/expenses/new`} block needsNetwork>
-              <Plus size={20} aria-hidden /> Add expense
+            <ButtonLink to={`/trips/${trip.id}/expenses/new`} block needsNetwork={me.disabled}>
+              <Plus size={20} aria-hidden /> {tr("Add expense")}
             </ButtonLink>
           </div>
         </div>
@@ -219,7 +234,7 @@ function Budget({budget,spent,currency}:{budget:bigint;spent:bigint;currency:str
  const left=budget-spent;
  const percent=spent*100n/budget;
  return <Card>
-   <div className="flex justify-between text-sm"><b>Trip budget</b><span>{money(budget,currency)}</span></div>
+   <div className="flex justify-between text-sm"><b>{tr("Trip budget")}</b><span>{money(budget,currency)}</span></div>
    <progress className="my-2 w-full accent-tangerine-500" aria-label="Budget used" value={Number(percent>100n?100n:percent)} max={100}/>
    <p data-testid="budget-left" className={left<0n?'font-bold text-owes':'font-bold'}>{money(left<0n?-left:left,currency)} {left<0n?'over budget':'left'} · {String(percent)}% used</p>
  </Card>

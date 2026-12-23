@@ -1,3 +1,5 @@
+import {tr} from '../lib/language.ts';
+import {RecapImage} from '../components/RecapImage.tsx';
 import { useFreshMe } from '../auth/useFreshMe.ts';
 import type { ExpenseListResponse } from "@chickaa/contracts";
 import { useMemo } from "react";
@@ -54,7 +56,7 @@ export function RecapScreen() {
   if (!isSupporter(me)) {
     return (
       <div className="space-y-4">
-        <ScreenTitle title="Trip recap" subtitle={trip.name} back={back} />
+        <ScreenTitle title={tr("Trip recap")} subtitle={trip.name} back={back} />
         <SupporterLock what="Trip recap" />
       </div>
     );
@@ -62,7 +64,7 @@ export function RecapScreen() {
   if (stats.count === 0) {
     return (
       <div className="space-y-4">
-        <ScreenTitle title="Trip recap" subtitle={trip.name} back={back} />
+        <ScreenTitle title={tr("Trip recap")} subtitle={trip.name} back={back} />
         <Card className="text-center text-ink-700">
           Add some expenses and your recap appears here.
         </Card>
@@ -87,8 +89,9 @@ export function RecapScreen() {
 
   return (
     <div className="space-y-4" data-testid="recap">
-      <ScreenTitle title="Trip recap" subtitle={trip.name} back={back} />
+      <ScreenTitle title={tr("Trip recap")} subtitle={trip.name} back={back} />
 
+      <RecapImage name={trip.name} stats={stats} currency={cur}/>
       <section className="grid grid-cols-3 gap-2 text-center">
         {[
           ["Spent", money(stats.total, cur)],

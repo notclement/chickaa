@@ -5,7 +5,7 @@ import {
   RECEIPT_MAX_BYTES,
   SUPPORT_TELEGRAM,
   UpdateExpenseRequest,
-  type BalancesResponse,
+  type TripBoard, type BalancesResponse,
   type Expense,
   type ExpenseListResponse,
   type ExpenseRevisionsResponse,
@@ -42,6 +42,7 @@ import { grantReferralReward } from '../lib/users.ts';
 import { rateLimit } from '../lib/rateLimit.ts';
 import { sniffImage } from './avatars.ts';
 import { isRealDate } from '@chickaa/contracts';
+import {notifyMembers} from './options.ts';
 import { membership, viewAccess } from './trips.ts';
 
 const { trips, tripMembers, users, expenses, expensePayers, expenseSplits, expenseRevisions, expenseReceipts, tripFxRates, settlements } = schema;
@@ -377,6 +378,10 @@ tripExpenseRoutes.post('/:id/expenses', async (c) => {
   const db = c.var.db;
   const tripId = uuidParam(c, 'id');
   const { trip } = await membership(db, tripId, me.id);
+  if(c.req.header('X-Import')&&(!me.supporter.active||me.id!==trip.createdBy))throw forbidden('Imports require the trip owner to have Supporter access.');
+  const queued=c.req.header('X-Queued-User');
+  if(queued&&queued!==me.id)throw forbidden('Sign in with the account that created this entry.');
+  if(c.req.header('X-Recurring')&&!me.supporter.active)throw forbidden('Recurring expenses require Supporter access.');
   const input = await body(c, CreateExpenseRequest);
   const { clientId, ...fields } = input;
   const payloadHash = sha256(stableStringify(fields));
@@ -400,6 +405,14 @@ tripExpenseRoutes.post('/:id/expenses', async (c) => {
     const id = await db.transaction(async (tx) => {
       const t = await lockTrip(tx as unknown as Db, tripId);
       const members = await memberIds(tx as unknown as Db, tripId);
+      const revision=c.req.header('X-Receipt-Revision');
+      const board=t.board as TripBoard;
+      if(revision){
+        if(board.bill?.creator!==me.id||board.bill.revision!==revision)
+          throw new HttpError(409,'CONFLICT','Receipt selections changed. Review and apply the latest shares.');
+        delete board.bill;
+        await tx.update(trips).set({board}).where(eq(trips.id,tripId));
+      }
       const computed = compute(t, fields, rate, members, seedFrom(clientId));
       await assertDisabledUnaffected(tx as unknown as Db, new Map(), builtNet(computed.built));
       const [row] = await tx
@@ -426,10 +439,11 @@ tripExpenseRoutes.post('/:id/expenses', async (c) => {
       await writeLines(tx as unknown as Db, row!.id, computed);
       await addRevision(tx as unknown as Db, row!.id, 1, 'create', me.id);
       // Invite a friend: the first expense in a group trip unlocks both people's month.
-      await grantReferralReward(tx as unknown as Db, me.id, members.length);
+      await grantReferralReward(tx as unknown as Db, me.id, members.length-(board.guests?.length??0));
       return row!.id;
     });
     const [e] = await loadExpenses(db, { ids: [id] });
+    void notifyMembers(db,tripId,me.id).catch(()=>console.warn('Trip notification unavailable'));
     return c.json(e!, 201);
   } catch (err) {
     if (isUniqueViolation(err)) {
@@ -495,8 +509,17 @@ export async function tripBalances(db: Db, trip: TripRow): Promise<BalancesRespo
       payers: e.payers.map((p) => ({ userId: p.userId, base: BigInt(p.baseAmount) })),
       splits: e.splits.map((s) => ({ userId: s.userId, base: BigInt(s.baseAmount) })),
     })),
-    transfers: transfers.map((t) => ({ fromUserId: t.fromUserId, toUserId: t.toUserId, amount: t.amount, status: t.status })),
+    transfers: [
+      ...transfers.map(t=>({fromUserId:t.fromUserId,toUserId:t.toUserId,amount:t.amount,status:t.status})),
+      ...((trip.board as TripBoard).payments??[]).map(t=>({fromUserId:t.fromUserId,toUserId:t.toUserId,amount:BigInt(t.amount),status:'confirmed' as const}))
+    ],
   });
+  // Mutual opt-in only. The first member in join order handles the combined net.
+  const pair=(trip.board as TripBoard).pair??{};
+  for(const [i,person] of balances.entries()){
+    const other=balances.find((b,j)=>j>i&&b.userId===pair[person.userId]&&pair[b.userId]===person.userId);
+    if(other){person.net+=other.net;other.net=0n}
+  }
   return {
     baseCurrency: trip.baseCurrency,
     totalSpent: totalSpent.toString(),

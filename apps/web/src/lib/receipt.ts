@@ -8,6 +8,7 @@ export interface Scan {
   date?: string;
   lines: { name: string; amount: string }[];
   charges: string[];
+  fees?:string[];
 }
 
 function detectCurrency(text: string) {
@@ -20,6 +21,8 @@ function detectCurrency(text: string) {
   }
   if (/\bRM\s*\d/i.test(text)) found.add('MYR');
   if (/\bRp\.?\s*\d/i.test(text)) found.add('IDR');
+  if(/\b(?:JPY|YEN)\b|円/.test(text.toUpperCase()))found.add('JPY');
+  if(/\bRMB\b|人民币/i.test(text))found.add('CNY');
   return found.size === 1 ? [...found][0] : undefined;
 }
 
@@ -41,9 +44,12 @@ export function parseReceipt(text: string, fallback: CurrencyCode): Scan {
     .filter(Boolean);
   const currency = detectCurrency(text);
   const cur = currency ?? fallback;
-  const description = rows.find((r) => /[\p{L}]{2}/u.test(r) && !/\b(receipt|invoice|total|tax|gst|tel)\b|^\d|合计/i.test(r))?.slice(0, 80);
+  const merchant = rows.find(r=>/^(merchant|store|商户|商家)\s*[:：]/i.test(r))?.replace(/^[^:：]+[:：]\s*/,'');
+  const description = merchant?.slice(0,80) || rows.find((r) => /[\p{L}]{2}/u.test(r) && !/\b(receipt|invoice|total|tax|gst|tel)\b|^\d|合计/i.test(r))?.slice(0, 80);
   const result: Scan = { description, currency, date: receiptDate(text), lines: [], charges: [] };
   const totals = new Set<string>();
+  const fees=['','','',''];
+  const seen=new Set<number>();
   for (const row of rows) {
     const match = row.match(/([\d][\d.,]*)\s*(?:[A-Z]{3})?$/);
     if (!match || !match.index) continue;
@@ -58,9 +64,14 @@ export function parseReceipt(text: string, fallback: CurrencyCode): Scan {
     if (/sub\s*total|小计|小計/i.test(label)) continue;
     if (/\b(total|amount due|amount payable|net payable)\b|合计|总计|实付|總計|应付/i.test(label) && !/tax|gst|vat|discount|saving/i.test(label))
       totals.add(amount);
-    else if (/\b(tax|gst|vat|tip|service|discount|voucher)\b|服务费|折扣/i.test(label)) result.charges.push(row);
+    else if (/\b(tax|gst|vat|tip|service|svc|discount|voucher)\b|服务费|折扣|消费税/i.test(label)) {
+      result.charges.push(row);
+      const i=/service|svc|服务费/i.test(label)?1:/tip/i.test(label)?2:/discount|voucher|折扣/i.test(label)?3:0;
+      fees[i]=seen.has(i)||/incl|含税/i.test(label)?'':amount;
+      seen.add(i);
+    }
     else if (
-      row !== description &&
+      row !== description && !/^merchant|^store:|商户|商家/i.test(row) &&
       /[\p{L}]/u.test(label) &&
       !/\b(date|time|card|tel|order|invoice|receipt)\b|[/:]\d/i.test(label) &&
       (CURRENCIES[cur].decimals === 0 || /[.,]\d\d$/.test(raw))
@@ -68,6 +79,7 @@ export function parseReceipt(text: string, fallback: CurrencyCode): Scan {
       result.lines.push({ name: label.slice(0, 60), amount });
   }
   if (currency && totals.size === 1 && !/refund|退款/i.test(text)) result.amount = [...totals][0];
+  if(currency&&seen.size)result.fees=fees;
   return result;
 }
 

@@ -1,3 +1,4 @@
+import {tr} from '../lib/language.ts';
 import type { TripFxRatesResponse } from '@chickaa/contracts';
 import { CURRENCIES, CURRENCY_CODES } from '@chickaa/core';
 import { useState, type FormEvent } from 'react';
@@ -50,14 +51,14 @@ export function TripRatesCard({ tripId, baseCurrency }: { tripId: string; baseCu
                 1 {r.currency} = <b>{r.rate}</b> {baseCurrency}
               </span>
               <button type="button" onClick={() => remove(r.currency)} className="rounded-xl px-2 py-1 font-semibold text-owes">
-                Remove
+                {tr("Remove")}
               </button>
             </li>
           ))}
         </ul>
       )}
       <form onSubmit={save} className="mt-3 grid grid-cols-[7rem_1fr] items-end gap-2">
-        <SelectField label="Currency" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+        <SelectField label={tr("Currency")} value={currency} onChange={(e) => setCurrency(e.target.value)}>
           {options.map((c) => (
             <option key={c} value={c} title={CURRENCIES[c].name}>
               {c}

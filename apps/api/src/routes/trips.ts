@@ -94,7 +94,8 @@ async function members(db: Db, tripId: string): Promise<Member[]> {
 
 export async function detail(db: Db, trip: TripRow, myRole: Role): Promise<TripDetail> {
   const list = await members(db, trip.id);
-  return { ...toSummary(trip, myRole, list.length), members: list, createdBy: trip.createdBy };
+  const [cover]=await db.select({version:schema.tripCovers.version}).from(schema.tripCovers).where(eq(schema.tripCovers.tripId,trip.id));
+  return { ...toSummary(trip, myRole, list.length),coverVersion:cover?.version??null, members: list, createdBy: trip.createdBy };
 }
 
 /**

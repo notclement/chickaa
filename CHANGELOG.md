@@ -2,6 +2,16 @@
 
 All notable changes to ChickAA. Dates are Singapore time.
 
+## [1.20.0]
+
+Includes five phases in one release. See [access, setup and limitations](docs/RELEASE-1.20.md).
+
+- **1.20** · Compare free and Supporter access, choose Simplified Chinese, add covers, import Splitwise CSV, share recap images and opt into device lock and alerts. Linked login requires provider setup.
+- **1.19** · Track personal budgets and foreign cash, estimate spending, apply card fees and review annual totals.
+- **1.18** · Record partial and mid-trip payments, credit foreign payments, generate personal PayNow QR codes, open WhatsApp reminders and attach proof.
+- **1.17** · Add guests, pair balances by mutual agreement, save groups, track shared cash, flag expenses and review changes.
+- **1.16** · Review scanned fields, choose shared receipt items, queue expenses offline and use English quick entry, templates and daily repeats.
+
 ## [1.15.0]
 - Set a trip budget in Settings. Track remaining spend, prepare settlement reminders and see pending referrals.
 

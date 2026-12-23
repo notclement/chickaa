@@ -106,6 +106,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [setUser]);
 
   const logout = useCallback(async () => {
+    if('serviceWorker' in navigator&&'PushManager' in window) {
+      try{await (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription())?.unsubscribe()}catch{/* already offline */}
+    }
     await post('/auth/logout').catch(() => {});
     await clearLocalUserData();
     setUserState(null);

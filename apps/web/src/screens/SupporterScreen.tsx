@@ -1,3 +1,4 @@
+import {tr} from '../lib/language.ts';
 import { useFreshMe } from '../auth/useFreshMe.ts';
 import type { SupporterPayNowResponse } from '@chickaa/contracts';
 import QRCode from 'qrcode';
@@ -55,7 +56,7 @@ export function SupporterScreen() {
 
   return (
     <div className="space-y-4">
-      <ScreenTitle title={active ? 'You’re a Supporter 💛' : 'Become a Supporter'} back="/account" />
+      <ScreenTitle title={active ? tr("You’re a Supporter 💛") : tr("Become a Supporter")} back="/account" />
 
       {active ? (
         <Card className="text-center">

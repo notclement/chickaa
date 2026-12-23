@@ -1,6 +1,6 @@
 {
   "name": "@chickaa/web",
-  "version": "1.15.0",
+  "version": "1.20.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,6 +17,7 @@
     "@tesseract.js-data/chi_sim": "^1.0.0",
     "@tesseract.js-data/eng": "^1.0.0",
     "lucide-react": "^1.96.0",
+    "papaparse": "^5.7.2",
     "pdf-lib": "1.17.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
@@ -31,6 +32,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
+    "@types/papaparse": "^5.5.3",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

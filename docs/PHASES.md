@@ -26,6 +26,11 @@
 | — | Search and filter expenses, repeat a purchase with today’s date and review possible duplicates. | Implemented | 1.13.0 |
 | — | Download a paginated PDF directly, compare spending days and see your share by category. | Implemented | 1.14.0 |
 | — | Set a trip budget in Settings. Track remaining spend, prepare settlement reminders and see pending referrals. | Implemented | 1.15.0 |
+| — | Review scanned fields, choose shared receipt items, queue expenses offline and use English quick entry, templates and daily repeats. | Included in 1.20 | 1.16.0 |
+| — | Add guests, pair balances by mutual agreement, save groups, track shared cash, flag expenses and review changes. | Included in 1.20 | 1.17.0 |
+| — | Record partial and mid-trip payments, credit foreign payments, generate personal PayNow QR codes, open WhatsApp reminders and attach proof. | Included in 1.20 | 1.18.0 |
+| — | Track personal budgets and foreign cash, estimate spending, apply card fees and review annual totals. | Included in 1.20 | 1.19.0 |
+| — | Compare free and Supporter access, choose Simplified Chinese, add covers, import Splitwise CSV, share recap images and opt into device lock and alerts. Linked login requires provider setup. | Included in 1.20 | 1.20.0 |
 
 ## 1 · Foundation + PWA shell
 Project setup, brand (ChickAA / 别鸡较 and the chick icon), installable app with icons and iPhone launch screens, offline app shell, update prompt, install instructions, security headers, Docker, automated tests and CI.

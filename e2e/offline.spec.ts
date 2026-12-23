@@ -12,7 +12,7 @@ async function swReady(page: Page) {
 
 const dbNames = (page: Page) => page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name ?? ''));
 
-test('offline: last-loaded trips, expenses, balances and settle-up are viewable read-only; logout wipes them', async ({ page, browser }) => {
+test('offline: last-loaded trips, expenses, balances and settle-up use saved data; logout wipes them', async ({ page, browser }) => {
   const { alice, bob, bobCtx, tripUrl, name } = await tripWithTwo(page, browser);
   const tripPath = new URL(tripUrl).pathname;
 
@@ -34,7 +34,7 @@ test('offline: last-loaded trips, expenses, balances and settle-up are viewable 
   // ---- no signal ----
   await alice.context().setOffline(true);
   await alice.reload();
-  await expect(alice.getByText('Offline · view only')).toBeVisible();
+  await expect(alice.getByText('Offline · saved data')).toBeVisible();
   await expect(alice.getByRole('link', { name: new RegExp(name) })).toBeVisible();
   await expect(alice.getByTestId('last-updated')).toBeVisible();
   await expect(alice.getByText('needs a connection').first()).toBeVisible(); // New trip disabled
@@ -43,10 +43,10 @@ test('offline: last-loaded trips, expenses, balances and settle-up are viewable 
   await expect(alice.getByRole('heading', { name })).toBeVisible();
   await expect(alice.getByTestId('trip-total')).toHaveText('S$60.00');
   await expect(alice.getByTestId('owes-row')).toContainText('Bob owes you');
-  await expect(alice.getByText('Offline · view only')).toBeVisible();
+  await expect(alice.getByText('Offline · saved data')).toBeVisible();
   // Changes are disabled.
-  await expect(alice.getByRole('link', { name: /Add expense/ })).toHaveCount(0);
-  await expect(alice.getByText(/Add expense.*needs a connection/)).toBeVisible();
+  await expect(alice.getByRole('link', { name: /Add expense/ })).toBeVisible();
+  await expect(alice.getByText(/queue new expenses/i)).toBeVisible();
 
   await alice.getByTestId('expense-row').first().click();
   await expect(alice.getByText('Ramen').first()).toBeVisible();
@@ -59,7 +59,7 @@ test('offline: last-loaded trips, expenses, balances and settle-up are viewable 
   // ---- back online ----
   await alice.context().setOffline(false);
   await alice.goto(tripPath);
-  await expect(alice.getByText('Offline · view only')).toHaveCount(0);
+  await expect(alice.getByText('Offline · saved data')).toHaveCount(0);
   await expect(alice.getByRole('link', { name: /Add expense/ })).toBeVisible();
 
   // Logging out deletes this user's offline copy.

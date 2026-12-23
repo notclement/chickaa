@@ -1,3 +1,4 @@
+import {tr} from '../lib/language.ts';
 import { plainAmount } from '../lib/tripStats.ts';
 import { tryParseAmount } from '../lib/money.ts';
 import type { CurrencyCode } from '@chickaa/core';
@@ -26,10 +27,10 @@ export function CreateTripScreen() {
   const navigate = useNavigate();
   return (
     <>
-      <ScreenTitle title="New trip" subtitle="You can invite friends right after." back="/" />
+      <ScreenTitle title={tr("New trip")} subtitle={tr("You can invite friends right after.")} back="/" />
       <TripForm
         initial={EMPTY}
-        submitLabel="Create trip"
+        submitLabel={tr("Create trip")}
         onSubmit={async (f) => {
           const trip = await post<TripDetail>('/trips', toPayload(f));
           navigate(`/trips/${trip.id}`, { replace: true });
@@ -55,7 +56,7 @@ export function EditTripScreen() {
 
   return (
     <>
-      <ScreenTitle title="Trip settings" back={`/trips/${id}`} />
+      <ScreenTitle title={tr("Trip settings")} back={`/trips/${id}`} />
       <TripForm
         initial={{
           name: trip.name,
@@ -65,7 +66,7 @@ export function EditTripScreen() {
           startDate: trip.startDate ?? '',
           endDate: trip.endDate ?? '',
         }}
-        submitLabel="Save changes"
+        submitLabel={tr("Save changes")}
         currencyHint="Can’t be changed once expenses have been added."
         onSubmit={async (f) => {
           await patch<TripDetail>(`/trips/${id}`, toPayload(f));
@@ -135,7 +136,7 @@ function TripForm({
     <Card>
       <form onSubmit={submit} className="space-y-4" noValidate>
         <TextField
-          label="Trip name"
+          label={tr("Trip name")}
           placeholder="Bali 2027"
           value={form.name}
           onChange={set('name')}
@@ -144,7 +145,7 @@ function TripForm({
           autoFocus={!initial.name}
         />
         <SelectField
-          label="Base currency"
+          label={tr("Base currency")}
           value={form.baseCurrency}
           onChange={(e) => setForm({ ...form, baseCurrency: e.target.value, budget: '' })}
           hint={currencyHint}
@@ -165,9 +166,9 @@ function TripForm({
           hint="Everyone in the trip can see this. Changing the base currency clears it."
         />
         <div className="grid grid-cols-2 gap-3">
-          <TextField label="Start (optional)" type="date" value={form.startDate} onChange={set('startDate')} error={fields.startDate} />
+          <TextField label={tr("Start (optional)")} type="date" value={form.startDate} onChange={set('startDate')} error={fields.startDate} />
           <TextField
-            label="End (optional)"
+            label={tr("End (optional)")}
             type="date"
             value={form.endDate}
             min={form.startDate || undefined}

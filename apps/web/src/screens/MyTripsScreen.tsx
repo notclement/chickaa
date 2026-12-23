@@ -1,3 +1,5 @@
+import { ChevronRight, Link2, Plane, Plus } from 'lucide-react';
+import { TravelArt } from '../components/TravelArt.tsx';
 import type { TripListResponse, TripSummary } from '@chickaa/contracts';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -20,14 +22,14 @@ export function MyTripsScreen() {
   }, [data]);
 
   return (
-    <div className="space-y-5 pt-2">
+    <div className="space-y-6 pt-6">
       <div>
-        <p className="text-sm font-semibold text-ink-500">Hi {me.displayName} 👋</p>
-        <h1 className="text-2xl font-extrabold tracking-tight">My trips</h1>
+        <p className="text-sm font-semibold text-ink-500">Hi {me.displayName}</p>
+        <h1 className="text-[2.125rem] font-bold tracking-tight">My trips</h1>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <ButtonLink to="/trips/new" needsNetwork>＋ New trip</ButtonLink>
+        <ButtonLink to="/trips/new" needsNetwork><Plus aria-hidden size={20} /> New trip</ButtonLink>
         <JoinByLinkButton />
       </div>
 
@@ -37,9 +39,7 @@ export function MyTripsScreen() {
         <ErrorState message={errorMessage(error)} onRetry={reload} />
       ) : trips.length === 0 ? (
         <Card className="text-center">
-          <div className="text-4xl" aria-hidden>
-            🧳
-          </div>
+          <TravelArt className="mx-auto w-48 max-w-full text-tangerine-600" />
           <h2 className="mt-2 font-bold">No trips yet</h2>
           <p className="mt-1 text-sm text-ink-700">Start one and invite your friends, or open an invite link someone sent you.</p>
         </Card>
@@ -58,20 +58,20 @@ export function MyTripsScreen() {
 function TripList({ title, trips }: { title: string; trips: TripSummary[] }) {
   return (
     <section>
-      <h2 className="mb-2 text-sm font-bold uppercase tracking-wider text-ink-500">{title}</h2>
-      <ul className="space-y-2">
+      <h2 className="mb-2 px-1 text-lg font-semibold">{title}</h2>
+      <ul className="divide-y divide-ink-900/10 rounded-3xl bg-white shadow-sm ring-1 ring-ink-900/5">
         {trips.map((t) => (
           <li key={t.id}>
             <Link
               to={`/trips/${t.id}`}
-              className="flex items-center gap-3 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-ink-900/5 active:bg-ink-900/[0.02]"
+              className="flex items-center gap-3 rounded-3xl p-4 hover:bg-ink-900/5"
             >
               <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-tangerine-100 text-xl" aria-hidden>
-                ✈️
+                <Plane size={22} className="text-tangerine-600" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="truncate font-bold">{t.name}</div>
-                <div className="truncate text-sm text-ink-500">
+                <div className="font-semibold [overflow-wrap:anywhere]">{t.name}</div>
+                <div className="text-sm text-ink-500">
                   {[formatDateRange(t.startDate, t.endDate), `${t.memberCount} ${t.memberCount === 1 ? 'person' : 'people'}`]
                     .filter(Boolean)
                     .join(' · ')}
@@ -81,6 +81,7 @@ function TripList({ title, trips }: { title: string; trips: TripSummary[] }) {
                 <Badge>{t.baseCurrency}</Badge>
                 {t.myRole === 'owner' && <Badge tone="brand">Owner</Badge>}
               </div>
+              <ChevronRight aria-hidden size={18} className="text-ink-500" />
             </Link>
           </li>
         ))}
@@ -113,7 +114,7 @@ function JoinByLinkButton() {
   if (!open) {
     return (
       <Button variant="secondary" needsNetwork onClick={() => setOpen(true)}>
-        🔗 Join a trip
+        <Link2 aria-hidden size={20} /> Join a trip
       </Button>
     );
   }

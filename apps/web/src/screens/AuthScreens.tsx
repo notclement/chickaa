@@ -6,7 +6,6 @@ import { ApiRequestError, errorMessage, post } from '../api/client.ts';
 import { useAuth } from '../auth/AuthContext.tsx';
 import { RecoveryCodePanel } from '../auth/RecoveryCodePanel.tsx';
 import { safeNext } from '../auth/safeNext.ts';
-import { BrandLockup } from '../components/BrandLockup.tsx';
 import { MadeBy } from '../components/MadeBy.tsx';
 import { displayNameProblem } from './AccountScreen.tsx';
 import { clearReferral, readReferral } from '../lib/referral.ts';
@@ -15,10 +14,7 @@ import { Button, Card, FormError, TextField } from '../ui/index.tsx';
 
 function AuthFrame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto max-w-md pt-6">
-      <div className="mb-6 flex justify-center">
-        <BrandLockup />
-      </div>
+    <div className="mx-auto max-w-md pt-6 sm:pt-14 sm:[&>section]:p-8">
       {children}
       <MadeBy className="mt-8" />
     </div>
@@ -63,7 +59,7 @@ export function LoginScreen() {
   return (
     <AuthFrame>
       <Card>
-        <h1 className="text-xl font-extrabold">Welcome back</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Welcome back</h1>
         <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
           <TextField
             label="User ID"
@@ -156,7 +152,7 @@ export function RegisterScreen() {
   return (
     <AuthFrame>
       <Card>
-        <h1 className="text-xl font-extrabold">Create your account</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Create your account</h1>
         <p className="mt-1 text-sm text-ink-700">No email or phone number needed.</p>
         {referralCode && (
           <p className="mt-3 rounded-2xl bg-sun-300/40 px-3 py-2 text-sm font-medium" data-testid="referral-banner">
@@ -280,7 +276,7 @@ export function RecoverScreen() {
   return (
     <AuthFrame>
       <Card>
-        <h1 className="text-xl font-extrabold">Reset your password</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Reset your password</h1>
         <p className="mt-1 text-sm text-ink-700">Use the recovery code you saved when you signed up.</p>
         <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
           <TextField

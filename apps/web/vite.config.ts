@@ -5,7 +5,7 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json' with { type: 'json' };
 
-const BRAND = { theme: '#FF7A3D', background: '#FFF7EC' };
+const BRAND = { theme: '#FF7A3D', background: '#F7F7F9' };
 
 function gitSha(): string {
   try {

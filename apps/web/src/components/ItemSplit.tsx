@@ -54,7 +54,7 @@ export function ItemSplit({
                   key={m.userId}
                   type="button"
                   aria-pressed={on}
-                  className={'rounded-full px-3 py-2 text-sm font-bold ' + (on ? 'bg-ink-900 text-white' : 'bg-white')}
+                  className={'min-h-11 rounded-full px-3 py-2 text-sm font-semibold ' + (on ? 'bg-ink-900 text-cream' : 'bg-white')}
                   onClick={() => update(i, { people: on ? row.people.filter((id) => id !== m.userId) : [...row.people, m.userId] })}
                 >
                   {m.displayName}

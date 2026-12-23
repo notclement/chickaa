@@ -497,7 +497,7 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
                   role="radio"
                   aria-checked={f.category === c}
                   onClick={() => setF((s) => ({ ...s, category: c, categoryPicked: true }))}
-                  className={`min-h-9 rounded-full px-3 text-sm font-semibold ring-1 ${f.category === c ? 'bg-ink-900 text-cream ring-ink-900' : 'bg-white ring-ink-900/10'}`}
+                  className={`min-h-11 rounded-full px-3 text-sm font-semibold ring-1 ${f.category === c ? 'bg-ink-900 text-cream ring-ink-900' : 'bg-white ring-ink-900/10'}`}
                 >
                   <span aria-hidden>{CATEGORY[c].emoji}</span> {CATEGORY[c].label}
                 </button>

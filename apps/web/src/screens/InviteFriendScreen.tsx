@@ -62,7 +62,7 @@ export function InviteFriendScreen() {
             <Button onClick={share}>Share…</Button>
           ) : (
             <a
-              className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#25D366] px-4 font-bold text-white"
+              className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#087451] px-4 py-2 text-center font-bold text-white"
               href={`https://wa.me/?text=${enc(`${text} ${url}`)}`}
               target="_blank"
               rel="noreferrer"

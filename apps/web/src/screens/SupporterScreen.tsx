@@ -69,9 +69,9 @@ export function SupporterScreen() {
         </Card>
       ) : data && !error ? (
         <Card>
-          <p className="text-sm text-ink-700">
-            ChickAA is a small side project by one person, so this part is a bit manual for now. Sorry it’s a little janky! If you’d like to chip in{' '}
-            <b>{amount}</b> towards development and hosting, you’ll be a <b>💛 lifetime Supporter</b>. Thank you!
+          <h2 className="text-2xl font-bold">{amount} for lifetime access</h2>
+          <p className="mt-2 text-ink-700">
+            You can chip in {amount} towards development and hosting. Pay with PayNow, then send your reference on Telegram so I can activate your extras manually.
           </p>
         </Card>
       ) : null}
@@ -91,7 +91,7 @@ export function SupporterScreen() {
               <Card>
                 <h2 className="font-bold">1. Chip in {amount} by PayNow</h2>
                 <div
-                  className="mx-auto mt-4 w-60 overflow-hidden rounded-2xl bg-white p-2 ring-1 ring-ink-900/10 [&_svg]:h-auto [&_svg]:w-full"
+                  className="mx-auto mt-4 w-60 overflow-hidden rounded-2xl bg-[#fff] p-2 ring-1 ring-ink-900/10 [&_svg]:h-auto [&_svg]:w-full"
                   role="img"
                   aria-label={`PayNow QR code for ${amount}`}
                   data-testid="paynow-qr"
@@ -134,7 +134,7 @@ export function SupporterScreen() {
                   href={telegram}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-[#229ED9] px-4 font-bold text-white"
+                  className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-[#076b97] px-4 py-2 text-center font-bold text-white"
                   data-testid="telegram-link"
                 >
                   Message @{DEVELOPER.telegram} on Telegram

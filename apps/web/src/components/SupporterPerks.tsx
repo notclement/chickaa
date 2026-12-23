@@ -1,37 +1,39 @@
+import { ChartPie, FileDown, Heart, Image, ScanLine, Utensils, type LucideIcon } from 'lucide-react';
+
 /** What being a 💛 Supporter gives you. Keep in step with docs/FEATURES.md. */
-const PERKS: { emoji: string; title: string; detail: string; how: string }[] = [
+const PERKS: { icon: LucideIcon; title: string; detail: string; how: string }[] = [
   {
-    emoji: '💛',
+    icon: Heart,
     title: 'Supporter badge',
     detail: 'Shown next to your name on your account.',
     how: 'Shown next to your name on your account.',
   },
   {
-    emoji: '📊',
+    icon: ChartPie,
     title: 'Trip recap',
     detail: 'Charts of spending by category, person and day, plus fun facts.',
-    how: 'Open a trip → 📊 Trip recap.',
+    how: 'Open a trip → Trip recap.',
   },
   {
-    emoji: '📄',
+    icon: FileDown,
     title: 'Export trips',
     detail: 'Download a trip as a spreadsheet (CSV) or a PDF summary.',
-    how: 'Open a trip → 📄 Export → Download PDF or choose a spreadsheet.',
+    how: 'Open a trip → Export → Download PDF or choose a spreadsheet.',
   },
   {
-    emoji: '🧾',
+    icon: Image,
     title: 'Receipt photos',
     detail: 'Attach a photo of the receipt to an expense you added, so everyone can see it.',
     how: 'Open an expense you added → 📷 Add receipt photo.',
   },
   {
-    emoji:'🍽️',
+    icon: Utensils,
     title:'Itemised splits · free for everyone',
     detail:'Assign dishes and distribute tax, tips and discounts. Scanning can suggest items for you.',
     how:'Open an expense form → Split by item. Check each line and apply the shares.',
   },
   {
-    emoji: '✨',
+    icon: ScanLine,
     title: 'Early access · Scan receipts',
     detail: 'Read a receipt on your device and review the suggested expense details.',
     how: 'Add or edit an expense → Scan receipt. Select the fields to apply, then review and save.',
@@ -42,12 +44,12 @@ const PERKS: { emoji: string; title: string; detail: string; how: string }[] = [
 export function SupporterPerks({ mine = false }: { mine?: boolean }) {
   return (
     <div data-testid="supporter-perks">
-      <h2 className="font-bold">{mine ? 'Your Supporter extras' : 'What Supporters get'}</h2>
-      <ul className="mt-3 space-y-3">
+      <h2 className="text-lg font-bold">{mine ? 'Your Supporter extras' : 'What Supporters get'}</h2>
+      <ul className="mt-2 divide-y divide-ink-900/10">
         {PERKS.map((p) => (
-          <li key={p.title} className="flex gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sun-300/40 text-lg" aria-hidden>
-              {p.emoji}
+          <li key={p.title} className="flex gap-3 py-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-tangerine-100 text-tangerine-700" aria-hidden>
+              <p.icon size={19} />
             </span>
             <div className="min-w-0">
               <div className="text-sm font-semibold">{p.title}</div>

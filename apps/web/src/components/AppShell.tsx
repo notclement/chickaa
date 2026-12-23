@@ -12,25 +12,26 @@ import { UpdateToast } from './UpdateToast.tsx';
 export function AppShell() {
   const { user } = useAuth();
   const location = useLocation();
+  const width = !user && location.pathname === '/' ? 'max-w-6xl' : 'max-w-xl';
   // New screen → forget the previous screen's "last updated" time (runs before child effects).
   useMemo(() => staleness.reset(), [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const lastUpdated = useLastUpdated();
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-20 bg-cream/90 backdrop-blur supports-[backdrop-filter]:bg-cream/75 print:hidden">
+      <header className="sticky top-0 z-20 border-b border-ink-900/5 bg-cream/90 backdrop-blur-xl [@media(prefers-reduced-transparency:reduce)]:bg-cream print:hidden">
         <div className="pt-safe px-safe pb-3">
-          <div className="mx-auto flex max-w-xl items-center justify-between">
+          <div className={`mx-auto flex items-center justify-between ${width}`}>
             <Link to="/" aria-label="ChickAA home" className="rounded-xl">
               <BrandLockup size="sm" />
             </Link>
             {user && (
               <div className="flex items-center gap-2">
                 {user.isAdmin && (
-                  <Link to="/admin" aria-label="Admin: all trips" className="grid size-9 place-items-center rounded-full bg-ink-900 text-sm text-cream">
+                  <Link to="/admin" aria-label="Admin: all trips" className="grid size-11 place-items-center rounded-full bg-ink-900 text-sm text-cream">
                     🛡️
                   </Link>
                 )}
-                <Link to="/account" aria-label="Account" className="rounded-full">
+                <Link to="/account" aria-label="Account" className="grid size-11 place-items-center rounded-full hover:bg-ink-900/5">
                   <Avatar name={user.displayName} id={user.id} size="sm" />
                 </Link>
               </div>
@@ -42,7 +43,7 @@ export function AppShell() {
         <WakingBanner />
       </header>
       <main className="flex-1 px-safe pb-safe">
-        <div className="mx-auto w-full max-w-xl pb-8">
+        <div className={`mx-auto w-full pb-8 ${width}`}>
           <Outlet />
         </div>
       </main>

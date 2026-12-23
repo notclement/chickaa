@@ -168,7 +168,7 @@ function ShareCard({ trip, created, onAnother }: { trip: TripDetail; created: Cr
     <Card>
       <h2 className="font-bold">Share this link</h2>
       <div
-        className="mx-auto mt-4 w-56 overflow-hidden rounded-2xl bg-white p-2 ring-1 ring-ink-900/10 [&_svg]:h-auto [&_svg]:w-full"
+        className="mx-auto mt-4 w-56 overflow-hidden rounded-2xl bg-[#fff] p-2 ring-1 ring-ink-900/10 [&_svg]:h-auto [&_svg]:w-full"
         role="img"
         aria-label="QR code for the invite link"
         data-testid="invite-qr"
@@ -186,7 +186,7 @@ function ShareCard({ trip, created, onAnother }: { trip: TripDetail; created: Cr
           <Button onClick={share}>Share…</Button>
         ) : (
           <a
-            className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#25D366] px-4 font-bold text-white"
+            className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#087451] px-4 py-2 text-center font-bold text-white"
             href={`https://wa.me/?text=${enc(`${text} ${created.url}`)}`}
             target="_blank"
             rel="noreferrer"
@@ -197,7 +197,7 @@ function ShareCard({ trip, created, onAnother }: { trip: TripDetail; created: Cr
       </div>
       {!canShare && (
         <a
-          className="mt-2 inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-[#229ED9] px-4 font-bold text-white"
+          className="mt-2 inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-[#076b97] px-4 py-2 text-center font-bold text-white"
           href={`https://t.me/share/url?url=${enc(created.url)}&text=${enc(text)}`}
           target="_blank"
           rel="noreferrer"

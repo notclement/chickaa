@@ -1,3 +1,4 @@
+import { ChevronLeft } from 'lucide-react';
 import { forwardRef, useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { useState as useStateUi } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -8,8 +9,8 @@ import { useAccountDisabled } from '../auth/AuthContext.tsx';
 // ---------- Button ----------
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-tangerine-500 text-white active:bg-tangerine-600 disabled:bg-tangerine-500/50',
-  secondary: 'bg-white text-ink-900 ring-1 ring-ink-900/10 active:bg-ink-900/5 disabled:opacity-50',
+  primary: 'bg-tangerine-500 text-white shadow-sm hover:bg-[#ae3906] active:bg-[#963004] disabled:bg-tangerine-500/50',
+  secondary: 'bg-white text-ink-900 ring-1 ring-ink-900/10 hover:bg-ink-900/5 active:bg-ink-900/5 disabled:opacity-50',
   ghost: 'text-ink-700 active:bg-ink-900/5 disabled:opacity-50',
   danger: 'bg-white text-owes ring-1 ring-owes/30 active:bg-owes/5 disabled:opacity-50',
 };
@@ -37,7 +38,7 @@ export function Button({
       {...rest}
       title={offline ? (accountDisabled ? 'Your account is disabled' : 'Needs a connection') : rest.title}
       disabled={rest.disabled || loading || offline}
-      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 font-bold transition-colors ${
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-4 py-2 font-semibold transition-colors ${
         block ? 'w-full' : ''
       } ${VARIANTS[variant]} ${className}`}
     >
@@ -67,7 +68,7 @@ export function ButtonLink({
       <span
         aria-disabled="true"
         title={accountDisabled ? 'Your account is disabled' : 'Needs a connection'}
-        className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 font-bold opacity-50 ${block ? 'w-full' : ''} ${VARIANTS[variant]}`}
+        className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-4 py-2 font-semibold opacity-50 ${block ? 'w-full' : ''} ${VARIANTS[variant]}`}
       >
         {children}
         <span className="text-xs font-semibold">{accountDisabled ? '· account disabled' : '· needs a connection'}</span>
@@ -77,7 +78,7 @@ export function ButtonLink({
   return (
     <Link
       to={to}
-      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 font-bold ${block ? 'w-full' : ''} ${VARIANTS[variant]}`}
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-4 py-2 font-semibold ${block ? 'w-full' : ''} ${VARIANTS[variant]}`}
     >
       {children}
     </Link>
@@ -111,8 +112,8 @@ export const TextField = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLIn
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined}
         {...rest}
-        className={`block min-h-12 w-full rounded-2xl border-0 bg-white px-4 text-ink-900 ring-1 placeholder:text-ink-500/60 focus:ring-2 focus:ring-tangerine-500 focus:outline-none ${
-          error ? 'ring-owes' : 'ring-ink-900/10'
+        className={`block min-h-12 w-full rounded-2xl border-0 bg-white px-4 text-ink-900 ring-1 placeholder:text-ink-500 focus:ring-2 focus:ring-tangerine-500 focus:outline-none ${
+          error ? 'ring-owes' : 'ring-ink-900/25'
         }`}
       />
       {error ? (
@@ -139,7 +140,7 @@ export function SelectField({ label, hint, error, className = '', children, ...r
         id={id}
         {...rest}
         className={`block min-h-12 w-full appearance-none rounded-2xl border-0 bg-white bg-[length:20px] bg-[right_1rem_center] bg-no-repeat px-4 pr-10 text-ink-900 ring-1 focus:ring-2 focus:ring-tangerine-500 focus:outline-none ${
-          error ? 'ring-owes' : 'ring-ink-900/10'
+          error ? 'ring-owes' : 'ring-ink-900/25'
         } select-chevron`}
       >
         {children}
@@ -163,19 +164,22 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
   return <section className={`rounded-3xl bg-white p-5 shadow-sm ring-1 ring-ink-900/5 ${className}`}>{children}</section>;
 }
 
-export function ScreenTitle({ title, subtitle, back }: { title: string; subtitle?: ReactNode; back?: string | true }) {
+export function ScreenTitle({ title, subtitle, back, action }: { title: string; action?: ReactNode; subtitle?: ReactNode; back?: string | true }) {
   const navigate = useNavigate();
   return (
     <div className="mb-4 pt-2">
       {back && (
-        <button
-          onClick={() => (back === true ? navigate(-1) : navigate(back))}
-          className="-ml-2 mb-1 inline-flex min-h-10 items-center gap-1 rounded-xl px-2 text-sm font-semibold text-ink-500 active:bg-ink-900/5"
-        >
-          <span aria-hidden>←</span> Back
-        </button>
+        <div className="flex items-center justify-between">
+          <button
+            onClick={() => (back === true ? navigate(-1) : navigate(back))}
+            className="-ml-2 mb-1 inline-flex min-h-11 items-center gap-1 rounded-xl px-2 font-medium text-tangerine-600 active:bg-ink-900/5"
+          >
+            <ChevronLeft aria-hidden size={20} /> Back
+          </button>
+          {action}
+        </div>
       )}
-      <h1 className="text-2xl font-extrabold tracking-tight">{title}</h1>
+      <h1 className="text-[2rem] font-bold leading-tight tracking-tight">{title}</h1>
       {subtitle && <p className="mt-1 text-ink-700">{subtitle}</p>}
     </div>
   );
@@ -206,7 +210,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 }
 
 // ---------- Avatar ----------
-const AVATAR_COLORS = ['bg-sun-300', 'bg-tangerine-100', 'bg-[#CDEBDF]', 'bg-[#DDE3FF]', 'bg-[#FFD9E6]', 'bg-[#E8DDFB]'];
+const AVATAR_COLORS = ['bg-[#ffd66b]', 'bg-[#ffe4d2]', 'bg-[#CDEBDF]', 'bg-[#DDE3FF]', 'bg-[#FFD9E6]', 'bg-[#E8DDFB]'];
 export function Avatar({ name, id, size = 'md' }: { name: string; id: string; size?: 'sm' | 'md' | 'lg' }) {
   const url = useAvatarUrl(id);
   const [broken, setBroken] = useStateUi<string | null>(null);
@@ -240,7 +244,7 @@ export function Avatar({ name, id, size = 'md' }: { name: string; id: string; si
   return (
     <span
       aria-hidden
-      className={`grid shrink-0 place-items-center rounded-full font-extrabold text-ink-900 ${AVATAR_COLORS[h % AVATAR_COLORS.length]} ${dims}`}
+      className={`grid shrink-0 place-items-center rounded-full font-extrabold text-[#202126] ${AVATAR_COLORS[h % AVATAR_COLORS.length]} ${dims}`}
     >
       {initials || '🐣'}
     </span>

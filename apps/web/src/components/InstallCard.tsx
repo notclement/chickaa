@@ -1,3 +1,4 @@
+import { Smartphone, X } from 'lucide-react';
 import { useState } from 'react';
 import { useInstallPrompt } from '../pwa/useInstallPrompt.ts';
 
@@ -37,7 +38,7 @@ export function InstallCard({ force = false }: { force?: boolean }) {
     <section aria-labelledby="install-title" className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-ink-900/5">
       <div className="flex items-start gap-3">
         <div className="grid size-10 shrink-0 place-items-center rounded-2xl bg-tangerine-100 text-xl" aria-hidden>
-          📲
+          <Smartphone size={21} className="text-tangerine-600" />
         </div>
         <div className="flex-1">
           <h2 id="install-title" className="font-bold">
@@ -46,8 +47,8 @@ export function InstallCard({ force = false }: { force?: boolean }) {
           <p className="mt-1 text-sm text-ink-700">Opens full-screen like a normal app, and works with no signal.</p>
         </div>
         {!force && (
-          <button onClick={dismiss} aria-label="Dismiss" className="-mr-2 -mt-2 rounded-full p-2 text-ink-500">
-            ✕
+          <button onClick={dismiss} aria-label="Dismiss" className="-mr-2 -mt-2 grid size-11 place-items-center rounded-full text-ink-500">
+            <X size={18} aria-hidden />
           </button>
         )}
       </div>
@@ -55,7 +56,7 @@ export function InstallCard({ force = false }: { force?: boolean }) {
       {mode === 'prompt' && (
         <button
           onClick={() => void promptInstall()}
-          className="mt-4 w-full rounded-2xl bg-tangerine-500 py-3.5 font-bold text-white active:bg-tangerine-600"
+          className="mt-4 w-full rounded-2xl bg-tangerine-500 py-3.5 font-bold text-white active:bg-[#963004]"
         >
           Install app
         </button>

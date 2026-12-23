@@ -5,7 +5,7 @@ export function SupporterBadge({ supporter, className = '' }: { supporter: User[
   if (!supporter?.active) return null;
   return (
     <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-sun-300/60 px-2 py-0.5 text-xs font-bold text-[#7A4A00] ${className}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-sun-300/60 px-2 py-0.5 text-xs font-bold text-ink-900 ${className}`}
       data-testid="supporter-badge"
     >
       💛 Supporter{supporter.lifetime ? ' · lifetime' : ''}

@@ -249,7 +249,7 @@ function TransferCard(props: {
     ? STATUS[t.status]
     : t.status === 'confirmed'
       ? { label: `Settled another way ✓ · marked by ${by}`, tone: 'bg-owed/15 text-owed' }
-      : { label: `${by === 'you' ? 'You' : by} marked it settled another way · waiting for ${who(t.toUserId)}`, tone: 'bg-sun-300/60 text-[#7A4A00]' };
+      : { label: `${by === 'you' ? 'You' : by} marked it settled another way · waiting for ${who(t.toUserId)}`, tone: 'bg-sun-300/60 text-ink-900' };
   const amountPlain = isCurrencyCode(t.currency) ? formatAmount(BigInt(t.amount), t.currency).replaceAll(',', '') : t.amount;
 
   const copy = async () => {

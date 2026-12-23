@@ -135,7 +135,7 @@ export function ReceiptCard({
             />
             <button
               type="button"
-              className="absolute right-3 rounded-full bg-white/90 px-4 py-2 font-bold"
+              className="absolute right-3 rounded-full bg-surface/90 px-4 py-2 font-bold"
               style={{ top: "max(env(safe-area-inset-top), 1rem)" }}
               onClick={() => setOpen(false)}
             >

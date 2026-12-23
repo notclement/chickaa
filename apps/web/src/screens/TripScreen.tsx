@@ -1,3 +1,4 @@
+import { ChartPie, CheckCircle2, ChevronRight, FileDown, Plus, Settings, UserPlus, ArrowLeftRight } from 'lucide-react';
 import { useFreshMe } from '../auth/useFreshMe.ts';
 import type { BalancesResponse, ExpenseListResponse, SettlementResponse } from '@chickaa/contracts';
 import { Link, useParams } from 'react-router';
@@ -53,7 +54,16 @@ export function TripScreen() {
 
   return (
     <div className="space-y-4 pb-20">
-      <ScreenTitle title={trip.name} back="/" subtitle={formatDateRange(trip.startDate, trip.endDate) ?? undefined} />
+      <ScreenTitle
+        title={trip.name}
+        back="/"
+        subtitle={formatDateRange(trip.startDate, trip.endDate) ?? undefined}
+        action={owner && (
+          <Link to={`/trips/${trip.id}/edit`} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-ink-700 hover:bg-ink-900/5">
+            <Settings size={17} aria-hidden /> Settings
+          </Link>
+        )}
+      />
 
       {viewer && (
         <div className="rounded-2xl bg-ink-900 px-4 py-2 text-sm font-semibold text-cream" data-testid="admin-view">
@@ -63,29 +73,24 @@ export function TripScreen() {
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone="brand">{currencyLabel(trip.baseCurrency)}</Badge>
         {tag && <TripTagChip tag={tag} />}
-        {owner && (
-          <Link to={`/trips/${trip.id}/edit`} className="ml-auto rounded-xl px-2 py-1 text-sm font-semibold text-ink-500 active:bg-ink-900/5">
-            ⚙︎ Settings
-          </Link>
-        )}
       </div>
 
-      <section className="grid grid-cols-2 gap-2">
-        <div className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-ink-900/5">
-          <div className="text-xs font-semibold uppercase tracking-wider text-ink-500">Trip total</div>
-          <div className="mt-1 text-xl font-extrabold tabular-nums" data-testid="trip-total">
+      <section className="grid grid-cols-2 divide-x divide-ink-900/10 overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-ink-900/5 [overflow-wrap:anywhere]">
+        <div className="p-4 sm:p-5">
+          <div className="text-sm font-medium text-ink-500">Trip total</div>
+          <div className="mt-1 text-xl font-bold tracking-tight tabular-nums sm:text-2xl" data-testid="trip-total">
             {balances.data ? money(balances.data.totalSpent, trip.baseCurrency) : '…'}
           </div>
         </div>
         {viewer ? (
-          <div className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-ink-900/5">
-            <div className="text-xs font-semibold uppercase tracking-wider text-ink-500">Expenses</div>
-            <div className="mt-1 text-xl font-extrabold tabular-nums">{balances.data?.expenseCount ?? '…'}</div>
+          <div className="p-4 sm:p-5">
+            <div className="text-sm font-medium text-ink-500">Expenses</div>
+            <div className="mt-1 text-xl font-bold tracking-tight tabular-nums sm:text-2xl">{balances.data?.expenseCount ?? '…'}</div>
           </div>
         ) : (
-        <div className={`rounded-3xl p-4 shadow-sm ring-1 ring-ink-900/5 ${myNet > 0n ? 'bg-owed/10' : myNet < 0n ? 'bg-owes/10' : 'bg-white'}`}>
-          <div className="text-xs font-semibold uppercase tracking-wider text-ink-500">{myNet > 0n ? 'You get back' : myNet < 0n ? 'You owe' : 'You’re'}</div>
-          <div className={`mt-1 text-xl font-extrabold tabular-nums ${myNet > 0n ? 'text-owed' : myNet < 0n ? 'text-owes' : ''}`} data-testid="my-balance">
+        <div className={`p-4 sm:p-5 ${myNet > 0n ? 'bg-owed/10' : myNet < 0n ? 'bg-owes/10' : 'bg-white'}`}>
+          <div className="text-sm font-medium text-ink-500">{myNet > 0n ? 'You get back' : myNet < 0n ? 'You owe' : 'You’re'}</div>
+          <div className={`mt-1 text-xl font-bold tracking-tight tabular-nums sm:text-2xl ${myNet > 0n ? 'text-owed' : myNet < 0n ? 'text-owes' : ''}`} data-testid="my-balance">
             {!balances.data ? '…' : myNet === 0n ? 'settled up' : money(myNet < 0n ? -myNet : myNet, trip.baseCurrency)}
           </div>
         </div>
@@ -104,7 +109,7 @@ export function TripScreen() {
           }`}
         >
           <span className="text-2xl" aria-hidden>
-            {settle.data.progress.fullySettled ? '🎉' : '💸'}
+            {settle.data.progress.fullySettled ? <CheckCircle2 className="text-owed" /> : <ArrowLeftRight className="text-tangerine-600" />}
           </span>
           <span className="flex-1">
             <span className="block font-bold">
@@ -123,7 +128,7 @@ export function TripScreen() {
             </span>
           </span>
           <span aria-hidden className="text-ink-500">
-            ›
+            <ChevronRight size={18} />
           </span>
         </Link>
       )}
@@ -133,12 +138,12 @@ export function TripScreen() {
       {(balances.data?.expenseCount ?? 0) > 0 && (
         <section className="grid grid-cols-2 gap-2" data-testid="trip-extras">
           {[
-            { to: `/trips/${trip.id}/recap`, icon: '📊', label: 'Trip recap' },
-            { to: `/trips/${trip.id}/export`, icon: '📄', label: 'Export · PDF / CSV' },
+            { to: `/trips/${trip.id}/recap`, icon: ChartPie, label: 'Trip recap' },
+            { to: `/trips/${trip.id}/export`, icon: FileDown, label: 'Export · PDF / CSV' },
           ].map((x) => (
             <Link key={x.to} to={x.to} className="flex items-center gap-2 rounded-3xl bg-white p-4 text-sm font-semibold shadow-sm ring-1 ring-ink-900/5">
               <span aria-hidden className="text-lg">
-                {x.icon}
+                <x.icon size={20} className="text-tangerine-600" />
               </span>
               <span className="flex-1">{x.label}</span>
               {!isSupporter(me) && (
@@ -179,7 +184,7 @@ export function TripScreen() {
         <h2 className="font-bold">
           People <span className="text-ink-500">· {trip.memberCount}</span>
         </h2>
-        <ul className="mt-2 flex flex-wrap gap-2">
+        <ul className="my-4 flex flex-wrap gap-2">
           {trip.members.map((m) => (
             <li key={m.userId} className="flex items-center gap-2 rounded-full bg-cream py-1 pl-1 pr-3 text-sm font-semibold ring-1 ring-ink-900/5">
               <Avatar name={m.displayName} id={m.userId} size="sm" />
@@ -190,7 +195,7 @@ export function TripScreen() {
         </ul>
         {owner && active ? (
           <ButtonLink to={`/trips/${trip.id}/invite`} variant="secondary" block needsNetwork>
-            ＋ Invite people
+            <UserPlus size={19} aria-hidden /> Invite people
           </ButtonLink>
         ) : (
           active && !viewer && <p className="mt-3 text-sm text-ink-500">Want to add someone? Ask {ownerName ?? 'the owner'} for an invite link.</p>
@@ -198,10 +203,10 @@ export function TripScreen() {
       </Card>
 
       {active && (
-        <div className="fixed inset-x-0 bottom-safe z-10 px-safe">
+        <div className="fixed inset-x-0 bottom-0 z-10 bg-cream/95 px-safe pb-safe pt-3 backdrop-blur-xl print:hidden">
           <div className="mx-auto max-w-xl">
             <ButtonLink to={`/trips/${trip.id}/expenses/new`} block needsNetwork>
-              ＋ Add expense
+              <Plus size={20} aria-hidden /> Add expense
             </ButtonLink>
           </div>
         </div>

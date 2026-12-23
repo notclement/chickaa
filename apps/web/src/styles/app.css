@@ -11,23 +11,54 @@
 }
 
 @theme {
-  --font-sans: 'Nunito Variable', ui-rounded, system-ui, -apple-system, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+  --font-brand: 'Nunito Variable', system-ui, sans-serif;
+  --radius-2xl: 0.875rem;
+  --radius-3xl: 1.25rem;
+  --shadow-sm: 0 2px 8px #17172106, 0 1px 2px #17172105;
+  --color-surface: white;
+  --font-sans: -apple-system, BlinkMacSystemFont, system-ui, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
   --color-tangerine-50: #fff4ec;
   --color-tangerine-100: #ffe4d2;
-  --color-tangerine-500: #ff7a3d;
-  --color-tangerine-600: #f0622a;
-  --color-tangerine-700: #c94a18;
+  --color-tangerine-500: #c34608;
+  --color-tangerine-600: #ac3906;
+  --color-tangerine-700: #973609;
   --color-sun-300: #ffd66b;
   --color-sun-400: #ffc93c;
-  --color-ink-900: #2b2118;
-  --color-ink-700: #5a4a3c;
-  --color-ink-500: #8a7867;
-  --color-cream: #fff7ec;
-  --color-owed: #1f9d6b;   /* gets money back */
-  --color-owes: #d1483b;   /* owes money */
+  --color-ink-900: #202126;
+  --color-ink-700: #484951;
+  --color-ink-500: #63646e;
+  --color-cream: #f7f7f9;
+  --color-owed: #087451;   /* gets money back */
+  --color-owes: #bb3232;   /* owes money */
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-cream: #111114;
+    --color-surface: #212125;
+    --color-ink-900: #fafafa;
+    --color-ink-700: #d2d2db;
+    --color-ink-500: #b2b2bd;
+    --color-tangerine-50: #30211c;
+    --color-tangerine-100: #48291b;
+    --color-tangerine-600: #ff9960;
+    --color-tangerine-700: #ffae78;
+    --color-sun-300: #62451c;
+    --color-owed: #56daaa;
+    --color-owes: #ff8888;
+  }
+  .bg-white { background-color: var(--color-surface); }
+  .bg-owes { background-color: #ad2730; }
+  .bg-owed { background-color: #087451; }
 }
 
 @layer base {
+  html { scroll-padding-block: 6rem; }
+  h1, h2 { letter-spacing: -0.025em; overflow-wrap: anywhere; }
+  body { font-variant-numeric: tabular-nums; }
+  button:disabled { cursor: default; }
+  a, button { touch-action: manipulation; }
   html {
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
@@ -42,7 +73,7 @@
   /* Inputs ≥16px so iOS Safari never auto-zooms on focus. */
   input, select, textarea { font-size: max(16px, 1rem); }
   button { cursor: pointer; }
-  :focus-visible { outline: 3px solid var(--color-tangerine-500); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--color-tangerine-600); outline-offset: 2px; }
 }
 
 @utility pt-safe { padding-top: max(env(safe-area-inset-top), 0.75rem); }

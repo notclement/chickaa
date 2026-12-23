@@ -70,6 +70,11 @@ test('Supporter extras: recap, export (CSV + printable PDF) and receipt photos, 
   const csv = await (await download.createReadStream())!.toArray().then((c) => Buffer.concat(c).toString('utf8'));
   expect(csv).toContain('Seafood dinner,Food & drinks,48.00,SGD');
 
+  const [pdf] = await Promise.all([alice.waitForEvent('download'),alice.getByRole('button',{name:'Download PDF'}).click()]);
+  expect(pdf.suggestedFilename()).toMatch(/\.pdf$/);
+  const bytes=Buffer.concat(await (await pdf.createReadStream())!.toArray());
+  expect(bytes.subarray(0,5).toString()).toBe('%PDF-');
+
   // Receipt photo: made on the phone, shrunk, uploaded, then shown.
   await alice.goto(tripPath);
   await alice.getByTestId('expense-row').first().click();

@@ -81,6 +81,7 @@ export function ExportScreen() {
     () => api<SettlementResponse>(`/trips/${id}/settlement`),
     [id],
   );
+  const [creating,setCreating]=useState(false);
   const [error, setError] = useState<string>();
   const expenses = useMemo(
     () =>
@@ -162,6 +163,22 @@ export function ExportScreen() {
         e.receiptVersion != null ? "yes" : "",
       ]),
     ]);
+  const plan=settle.data;
+  const ledger=balances.data.balances;
+  async function download(){
+    setCreating(true);
+    try{
+      const {downloadReport}=await import('../lib/reportPdf.ts');
+      await downloadReport(slug,trip!.name,[
+        {title:'Overview',rows:[stats!.count+' expenses · '+money(stats!.total,cur)+' · '+trip!.members.length+' people']},
+        {title:'Balances · '+cur,rows:ledger.map(b=>nameOf(b.userId)+' · paid '+money(b.paid,cur)+' · share '+money(b.share,cur)+' · net '+money(b.net,cur,{signed:true}))},
+        {title:plan.state==='plan'?'Settlement':'Suggested transfers',rows:plan.transfers.map(t=>nameOf(t.fromUserId)+' → '+nameOf(t.toUserId)+' · '+money(t.amount,cur)+(plan.state==='plan'?' · '+(t.settledOutside&&t.status==='confirmed'?'settled another way':STATUS_WORD[t.status]):''))},
+        {title:'Categories',rows:stats!.byCategory.map(r=>CATEGORY[r.category].label+' · '+money(r.total,cur))},
+        {title:'Daily spending',rows:stats!.byDay.map(r=>r.date+' · '+money(r.total,cur))},
+        {title:'Expenses',rows:expenses.map(e=>[e.expenseDate,e.description,CATEGORY[e.category].label,money(e.amount,e.currency)+' '+e.currency,e.currency===cur?'':money(e.baseAmount,cur),'Paid by '+people(e.payers,e.currency),'Split '+people(e.splits,e.currency)].filter(Boolean).join(' · '))},
+      ]);
+    } finally {setCreating(false)}
+  }
   const save = async (fn: () => Promise<void>) => {
     setError(undefined);
     try {
@@ -213,7 +230,8 @@ export function ExportScreen() {
           The summary below, ready to print. Choose <b>Save as PDF</b> (on
           iPhone: Share → Print, then share the preview).
         </p>
-        <Button block className="mt-3" onClick={() => window.print()}>
+        <Button block className="mt-3" loading={creating} onClick={()=>void save(download)}>Download PDF</Button>
+        <Button variant="secondary" block className="mt-3" onClick={() => window.print()}>
           🖨️ Print / Save as PDF
         </Button>
         {error && <p className="mt-2 text-sm text-owes">{error}</p>}

@@ -16,7 +16,7 @@ const PERKS: { emoji: string; title: string; detail: string; how: string }[] = [
     emoji: '📄',
     title: 'Export trips',
     detail: 'Download a trip as a spreadsheet (CSV) or a PDF summary.',
-    how: 'Open a trip → 📄 Export.',
+    how: 'Open a trip → 📄 Export → Download PDF or choose a spreadsheet.',
   },
   {
     emoji: '🧾',

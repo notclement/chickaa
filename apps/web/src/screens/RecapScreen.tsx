@@ -70,6 +70,12 @@ export function RecapScreen() {
     );
   }
 
+  const myExpenses=list.data!.expenses.flatMap(e=>{
+    const part=e.splits.find(r=>r.userId===me.id);
+    return part?[{...e,baseAmount:part.baseAmount}]:[];
+  });
+  const personal=tripStats(myExpenses,[me.id]);
+  const averageDay=(stats.total+BigInt(Math.floor(stats.days/2)))/BigInt(stats.days||1);
   const people = trip.members.length || 1;
   const maxDay = stats.byDay.reduce((m, d) => (d.total > m ? d.total : m), 0n);
   const maxPerson = stats.byPerson.reduce(
@@ -106,6 +112,12 @@ export function RecapScreen() {
         ))}
       </section>
 
+      {personal.count>0 && <Card>
+        <h2 className="font-bold">My spending</h2>
+        <p className="my-2 text-sm">My share across {personal.count} expenses · <b>{money(personal.total,cur)}</b></p>
+        {personal.byCategory.map(r=><p key={r.category} className="flex justify-between py-1 text-sm">
+          {CATEGORY[r.category].label}<b>{money(r.total,cur)}</b></p>)}
+      </Card>}
       <Card>
         <h2 className="font-bold">Where the money went</h2>
         <ul className="mt-3 space-y-3" data-testid="recap-categories">
@@ -183,6 +195,11 @@ export function RecapScreen() {
       {stats.byDay.length > 1 && (
         <Card>
           <h2 className="font-bold">Day by day</h2>
+          <p className="text-sm text-ink-700">{stats.days} spending days · {money(averageDay,cur)} average · {stats.byDay.filter(d=>d.total>averageDay).length} above average</p>
+          <details className="mt-2 text-sm"><summary>Compare daily totals</summary>
+            {stats.byDay.map((d,i)=><p key={d.date} className="flex justify-between py-1">
+              {prettyDate(d.date)} <span>{money(d.total,cur)} {i>0&&' ('+money(d.total-stats.byDay[i-1]!.total,cur,{signed:true})+')'}</span></p>)}
+          </details>
           <div className="mt-3 overflow-x-auto pb-1">
             <div
               className="flex h-36 min-w-full items-end gap-1"
@@ -247,7 +264,7 @@ export function RecapScreen() {
           )}
           <li>
             🗓️ Spending on {stats.days} day{stats.days === 1 ? "" : "s"}, about{" "}
-            {money(stats.total / BigInt(stats.days || 1), cur)} a day
+            {money(averageDay, cur)} a day
           </li>
         </ul>
       </Card>

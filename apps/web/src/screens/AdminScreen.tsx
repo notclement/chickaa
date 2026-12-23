@@ -247,6 +247,11 @@ function SupporterControls({ user, onChanged }: { user: AdminUser; onChanged: ()
           Remove
         </Button>
       </div>
+      <Button variant="secondary" onClick={async()=>{
+        const reference=prompt('Enter the verified S$2 payment transaction reference for @'+user.username);
+        if(!reference||!confirm('Credit 50 scans to @'+user.username+' for this verified S$2 payment?'))return;
+        try{const r=await api<{balance:number}>('/scans/grant/'+user.id,{method:'POST',json:{reference}});setError(undefined);alert('New balance · '+r.balance)}catch(err){setError(errorMessage(err))}
+      }}>Credit 50 scans</Button>
       <FormError message={error} />
     </div>
   );

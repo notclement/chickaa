@@ -2,6 +2,13 @@
 
 All notable changes to ChickAA. Dates are Singapore time.
 
+## [1.26.0]
+
+- Added sponsored receipt storage, opt-in cloud sync and server-side repeat schedules.
+- Added optional DeepSeek receipt review, shared limits and manually verified credit packs.
+- Included private trip ZIP downloads for all members and updated the comparison table and poster.
+- See the [release guide](docs/RELEASE-1.26.md) for limits and verification.
+
 ## [1.21.0]
 
 - Opened all app tools to everyone. Supporter now funds extra receipt storage and includes a badge. Added gifting.

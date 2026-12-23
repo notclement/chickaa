@@ -2,6 +2,8 @@ import { tr } from '../lib/language.ts';
 import { ChartPie, CheckCircle2, ChevronRight, FileDown, Plus, Settings, UserPlus, ArrowLeftRight } from 'lucide-react';
 import { TripMedia } from '../components/TripMedia.tsx';
 import { TravelTools } from '../components/TravelTools.tsx';
+import {ShareScans} from '../components/DeepSeek.tsx';
+import {Schedules} from '../components/Cloud.tsx';
 import { Planner } from '../components/Planner.tsx';
 import { GroupTools } from '../components/GroupTools.tsx';
 import { BillClaims } from '../components/BillClaims.tsx';
@@ -90,6 +92,7 @@ export function TripScreen() {
         }
       />
 
+      {!viewer&&trip.sponsored&&<p className="rounded-xl bg-sun-300/20 p-3 text-sm">💛 Sponsored by {nameOf(trip.createdBy)} · Everyone can store up to five photos on expenses they can edit.</p>}
       {!viewer && expenses.data && (
         <TripMedia
           key={trip.id}
@@ -143,6 +146,8 @@ export function TripScreen() {
       </section>
 
       {!viewer && expenses.data && <TravelTools key={'travel-'+trip.id} trip={trip} list={list} />}
+      {owner&&active&&trip.sponsored&&<ShareScans key={trip.id} id={trip.id}/>}
+      {!viewer&&<Schedules trip={trip.id}/>}
       {!viewer && <Planner key={'planner-'+trip.id} trip={trip} list={list} />}
       {!viewer && (
         <GroupTools

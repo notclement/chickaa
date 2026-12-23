@@ -7,9 +7,9 @@ ChickAA is a group-trip expense app. Log what everyone pays during the trip, in 
 
 It's a Progressive Web App: open it in your phone's browser and add it to your home screen. There's nothing to download from an app store.
 
-**Live app:** [chickaa.com](https://chickaa.com) · [split.clement.sg](https://split.clement.sg) · **Version:** 1.21.0
+**Live app:** [chickaa.com](https://chickaa.com) · [split.clement.sg](https://split.clement.sg) · **Version:** 1.26.0
 
-[Compare free and Supporter tools](docs/RELEASE-1.21.md)
+[Compare free and Supporter tools](docs/RELEASE-1.26.md)
 
 ## Highlights
 

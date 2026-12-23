@@ -104,6 +104,16 @@ export async function settlementView(db: Db, trip: TripRow): Promise<SettlementR
 export const settlementRoutes = new Hono<Env>();
 settlementRoutes.use('*', requireAuth);
 
+settlementRoutes.get('/:id/archive',async c=>{
+ const db=c.var.db,id=uuidParam(c,'id'),me=currentUser(c);
+ await membership(db,id,me.id);
+ const {receiptPages:r,expenses:x,paymentProofs:p}=schema;
+ const pages=await db.select({id:r.expenseId,page:r.page}).from(r).innerJoin(x,eq(x.id,r.expenseId)).where(and(eq(x.tripId,id),isNull(x.deletedAt)));
+ const transfers=await db.select({row:settlements,proof:p.settlementId}).from(settlements).leftJoin(p,eq(p.settlementId,settlements.id)).where(eq(settlements.tripId,id));
+ const events=await db.select({event:settlementEvents}).from(settlementEvents).innerJoin(settlements,eq(settlements.id,settlementEvents.settlementId)).where(eq(settlements.tripId,id)).orderBy(asc(settlementEvents.createdAt));
+ return c.json({pages,history:{transfers:transfers.map(({row})=>({...row,amount:row.amount.toString()})),events:events.map(r=>r.event)},proofs:transfers.flatMap(({row,proof})=>proof&&[row.fromUserId,row.toUserId].includes(me.id)?[proof]:[])});
+});
+
 settlementRoutes.get('/:id/settlement', async (c) => {
   const me = currentUser(c);
   const { trip } = await viewAccess(c.var.db, uuidParam(c, 'id'), me);

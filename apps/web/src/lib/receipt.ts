@@ -2,6 +2,7 @@ import { CURRENCY_CODES, CURRENCIES, formatAmount, type CurrencyCode } from '@ch
 import { tryParseAmount } from './money.ts';
 
 export interface Scan {
+  category?:import('@chickaa/contracts').ExpenseCategory;
   description?: string;
   amount?: string;
   currency?: CurrencyCode;

@@ -5,7 +5,9 @@ import { runMigrations } from '@chickaa/db/migrate';
 import { sql } from 'drizzle-orm';
 import { createApp } from './app.ts';
 import { cleanup } from './maintenance.ts';
-import { FxUnavailableError, type FxProvider } from './fx/provider.ts';
+import { recoverScans, verifyReceiptReader } from './routes/scans.ts';
+import { processRepeats } from './routes/expenses.ts';
+import { frankfurter, FxUnavailableError, type FxProvider } from './fx/provider.ts';
 import { loadConfig } from './config.ts';
 
 // Local development: read the repo-root .env (production gets real environment variables).
@@ -60,6 +62,24 @@ const server = serve({ hostname: process.env.BIND_HOST, fetch: app.fetch, port: 
 if (database) {
   const run = () => cleanup(database.db).catch((err) => console.error('[maintenance] cleanup failed', err));
   void run();
+  if (config.nodeEnv === 'production' && process.env.RENDER === 'true')
+    void verifyReceiptReader(database.db).catch(() => console.warn('Receipt check unavailable'));
+  const provider = fakeFxFromEnv(process.env.FX_FAKE_RATES) ?? frankfurter();
+  let active = false;
+  const tick = async () => {
+    if (active) return;
+    active = true;
+    try {
+      await recoverScans(database.db);
+      for (let n = 0; n < 10; n++) if (!(await processRepeats(database.db, provider))) break;
+    } catch {
+      console.warn('Schedule check unavailable');
+    } finally {
+      active = false;
+    }
+  };
+  void tick();
+  setInterval(tick, 60 * 60 * 1000).unref();
   setInterval(run, 6 * 60 * 60 * 1000).unref();
 }
 

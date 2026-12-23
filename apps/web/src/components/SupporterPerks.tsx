@@ -10,10 +10,10 @@ const sections = [
       ['Couples & shared wallet', '情侣分账和共享钱包'],
       ['Equal, custom & item splits', '均分、自定义和按项目分账'],
       ['Claim items together', '共同认领收据项目'],
-      ['Unlimited receipt scans', '不限次数扫描收据'],
+      ['Unlimited receipt scans on device', '不限次数本地扫描收据'],
       ['Batch scans & duplicate alerts', '批量扫描和重复提醒'],
       ['Voice & quick entry', '语音和快速记账'],
-      ['Templates & recurring bills', '模板和重复记账'],
+      ['Templates & local recurring bills', '模板和重复记账'],
       ['Offline entry & sync', '离线记账和同步'],
       ['Bank & Splitwise CSV import', '银行及 Splitwise CSV 导入'],
     ],
@@ -39,6 +39,7 @@ const sections = [
       ['Payment screenshots', '付款截图'],
       ['Activity & expense reviews', '活动记录和费用复核'],
       ['Export trips · CSV & PDF', '导出 CSV 和 PDF'],
+      ['Trip ZIP with photos', '含照片的旅行 ZIP 压缩包'],
       ['Reimbursement reports', '报销报告'],
       ['Trip recaps & story images', '旅行回顾和分享图片'],
       ['Trip & country comparisons', '旅行与国家对比'],
@@ -95,6 +96,27 @@ export function SupporterPerks({ mine = false }: { mine?: boolean }) {
             <td>5</td>
           </tr>
           <tr>
+            <th scope="row">{label('DeepSeek credits included', '赠送 DeepSeek 扫描次数')}</th>
+            <td>0</td>
+            <td>{label('20 once', '一次 20 次')}</td>
+          </tr>
+          {[
+            label('Sponsor group photo storage', '全团扩充照片空间'),
+            label('Share scan credits', '共享扫描额度'),
+            label('Cloud backup & sync', '云端备份及同步'),
+            label('Run repeats on the server', '服务器自动重复记账'),
+          ].map((title) => (
+            <tr key={title}>
+              <th scope="row">{title}</th>
+              <td>
+                <Mark included={false} />
+              </td>
+              <td>
+                <Mark />
+              </td>
+            </tr>
+          ))}
+          <tr>
             <th scope="row">{tr('Supporter badge')}</th>
             <td>
               <Mark included={false} />
@@ -132,9 +154,15 @@ export function SupporterPerks({ mine = false }: { mine?: boolean }) {
               '你的支持者权益包括徽章及每笔支出最多五张收据照片。',
             )
           : label(
-              'Supporter helps pay for extra photo storage. A qualifying referral gives both friends a month.',
+              'Supporter helps pay for cloud services. A qualifying referral gives both friends a month.',
               '支持者赞助用于扩充照片空间。成功邀请后双方各获一个月支持者权益。',
             )}
+      </p>
+      <p className="mt-2 text-sm">
+        {label(
+          'When a Supporter owns a trip, everyone gets five photos per expense. The owner chooses how many credits to share. Only lifetime membership includes 20 starter scans. Anyone can buy 50 for S$2 when DeepSeek is available.',
+          '支持者创建的旅行全员每笔可上传五张照片。团主可设置共享扫描次数。仅终身支持者获赠 20 次扫描。DeepSeek 可用时，所有人均可用 S$2 购买 50 次扫描。',
+        )}
       </p>
       <a className="mt-2 inline-block py-2 text-sm font-bold text-tangerine-600 underline" href="/ChickAA-Features.pdf" download>
         {label('Download feature poster (PDF)', '下载功能海报 (PDF)')}

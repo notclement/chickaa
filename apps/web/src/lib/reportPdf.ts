@@ -3,7 +3,7 @@ import { PDFDocument } from 'pdf-lib';
 export type ReportGroup = { title: string; rows: string[] };
 
 /** Canvas preserves the device's glyph fallback for CJK, currency symbols and emoji. */
-export async function downloadReport(name: string, title: string, groups: ReportGroup[]) {
+export async function reportBytes(title: string, groups: ReportGroup[]) {
   const pdf = await PDFDocument.create();
   pdf.setTitle(title);
   const canvas = document.createElement('canvas');
@@ -81,7 +81,10 @@ export async function downloadReport(name: string, title: string, groups: Report
     y += 24;
   }
   await finish();
-  const url = URL.createObjectURL(new Blob([new Uint8Array(await pdf.save())], { type: 'application/pdf' }));
+  return new Uint8Array(await pdf.save());
+}
+export async function downloadReport(name:string,title:string,groups:ReportGroup[]){
+  const url = URL.createObjectURL(new Blob([await reportBytes(title,groups)], { type: 'application/pdf' }));
   const link = document.createElement('a');
   link.href = url;
   link.download = name + '.pdf';

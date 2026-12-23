@@ -60,6 +60,9 @@ test('Free recap and extra Supporter storage', async ({ page, browser }) => {
 
   // Her account and the Supporter page show what she has, without the sales pitch.
   await alice.goto('/account');
+  await alice.getByText('Cloud sync · Supporter').click();
+  await alice.getByText('Enable cloud backup').click();
+  await expect(alice.getByText('Back up now')).toBeVisible();
   await expect(alice.getByTestId('supporter-tier')).toContainText('Supporter');
   await alice.getByRole('link', { name: '💛 Your extras' }).click();
   await expect(alice.getByRole('heading', { name: 'You’re a Supporter 💛' })).toBeVisible();
@@ -122,6 +125,12 @@ test('Free recap and extra Supporter storage', async ({ page, browser }) => {
   const bob = bobCtx.pages()[0]!;
   await bob.goto(alice.url());
   await expect(bob.getByTestId('receipt-thumb')).toBeVisible();
+  await bob.goto(tripPath+'/export');
+  await bob.evaluate(()=>Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false}));
+  const ready=bob.waitForEvent('download',{timeout:20000});
+  await bob.getByRole('button',{name:'Download trip ZIP'}).click();
+  const zip=(await import('node:fs')).readFileSync(await (await ready).path()).toString('latin1');
+  for(const name of ['summary.pdf','expenses.csv','balances.csv','rates.csv','settlements.json','recap.png','-1.','-2.'])expect(zip).toContain(name);
   await bobCtx.close();
 });
 
@@ -183,5 +192,33 @@ test('Free imports, templates, personal budget and group permissions',async({pag
  await bob.getByText('Group tools & activity').click();
  await bob.getByText(/Saved groups ·/).click();
  await expect(bob.getByRole('button',{name:'Save group'})).toBeVisible();
+ await bobCtx.close();
+});
+
+test('DeepSeek requires confirmation and reviews a shared scan',async({page,browser})=>{
+ const {bobCtx}=await tripWithTwo(page,browser);
+ let sent=0;
+ await page.route('**/api/v1/scans/trip/*',async route=>{
+ const r=route.request();
+ if(r.method()==='GET')return route.fulfill({json:{enabled:true,balance:0,shared:1}});
+ expect(r.headers()['x-scan-source']).toBe('shared');
+ expect(r.headers()['x-scan-consent']).toBe('deepseek');
+ expect(r.postDataBuffer()!.length).toBeLessThanOrEqual(307200);
+ sent++;
+ return route.fulfill({json:{description:'Cafe',amount:'12.50',currency:'SGD',category:'food',lines:[{name:'Tea',amount:'12.50'}],charges:[],fees:['','','','']}});
+ });
+ await page.getByRole('link',{name:/Add expense/}).first().click();
+ await page.getByText(/DeepSeek ·/).click();
+ const file={name:'sample.png',mimeType:'image/png',buffer:await page.screenshot()};
+ page.once('dialog',dialog=>dialog.dismiss());
+ await page.getByLabel('Use one shared credit').setInputFiles(file);
+ expect(sent).toBe(0);
+ page.once('dialog',dialog=>dialog.accept());
+ await page.getByLabel('Use one shared credit').setInputFiles(file);
+ await expect(page.getByText('Suggested category · food')).toBeVisible();
+ expect(sent).toBe(1);
+ await expect(page.getByLabel('Amount',{exact:true})).toHaveValue('');
+ await page.getByText('Apply selected fields').click();
+ await expect(page.getByLabel('Amount',{exact:true})).toHaveValue('12.50');
  await bobCtx.close();
 });

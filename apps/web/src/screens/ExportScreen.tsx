@@ -22,7 +22,7 @@ const STATUS_WORD = {
 } as const;
 
 /** Saves a file: the share sheet where the phone has one (iPhone/Android), otherwise a download. */
-async function saveFile(name: string, text: string, type: string): Promise<void> {
+async function saveFile(name: string, text: string | Blob, type: string): Promise<void> {
   const file = new File([text], name, { type });
   if (navigator.canShare?.({ files: [file] })) {
     try {
@@ -130,61 +130,82 @@ export function ExportScreen() {
     ]);
   const plan = settle.data;
   const ledger = balances.data.balances;
+  const reportGroups = () => [
+    {
+      title: 'Overview',
+      rows: [stats!.count + ' expenses · ' + money(stats!.total, cur) + ' · ' + trip!.members.length + ' people'],
+    },
+    {
+      title: 'Balances · ' + cur,
+      rows: ledger.map(
+        (b) =>
+          nameOf(b.userId) +
+          ' · paid ' +
+          money(b.paid, cur) +
+          ' · share ' +
+          money(b.share, cur) +
+          ' · net ' +
+          money(b.net, cur, { signed: true }),
+      ),
+    },
+    {
+      title: plan.state === 'plan' ? 'Settlement' : 'Suggested transfers',
+      rows: plan.transfers.map(
+        (t) =>
+          nameOf(t.fromUserId) +
+          ' → ' +
+          nameOf(t.toUserId) +
+          ' · ' +
+          money(t.amount, cur) +
+          (plan.state === 'plan'
+            ? ' · ' + (t.settledOutside && t.status === 'confirmed' ? 'settled another way' : STATUS_WORD[t.status])
+            : ''),
+      ),
+    },
+    { title: 'Categories', rows: stats!.byCategory.map((r) => CATEGORY[r.category].label + ' · ' + money(r.total, cur)) },
+    { title: 'Daily spending', rows: stats!.byDay.map((r) => r.date + ' · ' + money(r.total, cur)) },
+    {
+      title: tr('Expenses'),
+      rows: expenses.map((e) =>
+        [
+          e.expenseDate,
+          e.description,
+          CATEGORY[e.category].label,
+          money(e.amount, e.currency) + ' ' + e.currency,
+          e.currency === cur ? '' : money(e.baseAmount, cur),
+          'Paid by ' + people(e.payers, e.currency),
+          'Split ' + people(e.splits, e.currency),
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      ),
+    },
+  ];
+  const archive = async () => {
+    setCreating(true);
+    try {
+      const { tripArchive } = await import('../lib/archive.ts');
+      const blob = await tripArchive(
+        trip!.id,
+        trip!.name,
+        stats!,
+        cur,
+        expenses,
+        reportGroups(),
+        expensesCsv(),
+        toCsv(balanceRows(ledger, nameOf, cur)),
+        plan,
+      );
+      await saveFile(slug + '.zip', blob, 'application/zip');
+    } finally {
+      setCreating(false);
+    }
+  };
   async function download() {
     setCreating(true);
     try {
       const { downloadReport } = await import('../lib/reportPdf.ts');
-      await downloadReport(slug, trip!.name, [
-        {
-          title: 'Overview',
-          rows: [stats!.count + ' expenses · ' + money(stats!.total, cur) + ' · ' + trip!.members.length + ' people'],
-        },
-        {
-          title: 'Balances · ' + cur,
-          rows: ledger.map(
-            (b) =>
-              nameOf(b.userId) +
-              ' · paid ' +
-              money(b.paid, cur) +
-              ' · share ' +
-              money(b.share, cur) +
-              ' · net ' +
-              money(b.net, cur, { signed: true }),
-          ),
-        },
-        {
-          title: plan.state === 'plan' ? 'Settlement' : 'Suggested transfers',
-          rows: plan.transfers.map(
-            (t) =>
-              nameOf(t.fromUserId) +
-              ' → ' +
-              nameOf(t.toUserId) +
-              ' · ' +
-              money(t.amount, cur) +
-              (plan.state === 'plan'
-                ? ' · ' + (t.settledOutside && t.status === 'confirmed' ? 'settled another way' : STATUS_WORD[t.status])
-                : ''),
-          ),
-        },
-        { title: 'Categories', rows: stats!.byCategory.map((r) => CATEGORY[r.category].label + ' · ' + money(r.total, cur)) },
-        { title: 'Daily spending', rows: stats!.byDay.map((r) => r.date + ' · ' + money(r.total, cur)) },
-        {
-          title: tr('Expenses'),
-          rows: expenses.map((e) =>
-            [
-              e.expenseDate,
-              e.description,
-              CATEGORY[e.category].label,
-              money(e.amount, e.currency) + ' ' + e.currency,
-              e.currency === cur ? '' : money(e.baseAmount, cur),
-              'Paid by ' + people(e.payers, e.currency),
-              'Split ' + people(e.splits, e.currency),
-            ]
-              .filter(Boolean)
-              .join(' · '),
-          ),
-        },
-      ]);
+      await downloadReport(slug, trip!.name, reportGroups());
     } finally {
       setCreating(false);
     }
@@ -204,6 +225,16 @@ export function ExportScreen() {
         <ScreenTitle title="Export" subtitle={trip.name} back={back} />
       </div>
 
+      <Card className="print:hidden">
+        <h2 className="font-bold">Trip archive</h2>
+        <p className="my-3 text-sm">
+          Build a private ZIP on this device with CSVs, exchange rates, settlement history, PDF, recap, receipts and payment
+          photos you’re allowed to see. Stay online and keep the file private.
+        </p>
+        <Button block loading={creating} onClick={() => void save(archive)}>
+          Download trip ZIP
+        </Button>
+      </Card>
       <Card className="print:hidden">
         <h2 className="font-bold">Spreadsheets (CSV)</h2>
         <p className="mt-1 text-sm text-ink-700">Open in Excel, Numbers or Google Sheets.</p>

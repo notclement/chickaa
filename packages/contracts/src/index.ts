@@ -241,7 +241,7 @@ export const TripSummary = z.object({
 });
 export type TripSummary = z.infer<typeof TripSummary>;
 
-export const TripDetail = TripSummary.extend({ coverVersion:z.string().nullable().optional(), members: z.array(Member), createdBy: z.string() });
+export const TripDetail = TripSummary.extend({ sponsored:z.boolean().optional(), coverVersion:z.string().nullable().optional(), members: z.array(Member), createdBy: z.string() });
 export type TripDetail = z.infer<typeof TripDetail>;
 
 export const TripListResponse = z.object({ trips: z.array(TripSummary) });

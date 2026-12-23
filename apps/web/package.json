@@ -1,6 +1,6 @@
 {
   "name": "@chickaa/web",
-  "version": "1.21.0",
+  "version": "1.26.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -16,6 +16,7 @@
     "@fontsource-variable/nunito": "^5.3.0",
     "@tesseract.js-data/chi_sim": "^1.0.0",
     "@tesseract.js-data/eng": "^1.0.0",
+    "fflate": "0.8.2",
     "lucide-react": "^1.96.0",
     "papaparse": "^5.7.2",
     "pdf-lib": "1.17.1",

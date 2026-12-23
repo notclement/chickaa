@@ -9,6 +9,7 @@ import { useMe } from '../auth/AuthContext.tsx';
 import { DEVELOPER } from '../components/MadeBy.tsx';
 import { SupporterBadge, supporterUntilText } from '../components/SupporterBadge.tsx';
 import { isSupporter } from '../lib/supporter.ts';
+import { ScanCredits } from '../components/DeepSeek.tsx';
 import { SupporterPerks } from '../components/SupporterPerks.tsx';
 import { TextField, Button, ButtonLink, Card, ErrorState, Loading, ScreenTitle } from '../ui/index.tsx';
 
@@ -88,6 +89,7 @@ export function SupporterScreen() {
         </Card>
       ) : null}
 
+      <ScanCredits />
       <Card>
         <SupporterPerks mine={active} />
       </Card>

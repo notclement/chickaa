@@ -141,6 +141,27 @@
       "when": 1798038000000,
       "tag": "0019_receipt_pages",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798040000020,
+      "tag": "0020_cloud",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798040000021,
+      "tag": "0021_scan_credits",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798040000022,
+      "tag": "0022_scan_check",
+      "breakpoints": true
     }
   ]
 }

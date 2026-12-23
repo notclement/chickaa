@@ -43,6 +43,7 @@ import { rateLimit } from '../lib/rateLimit.ts';
 import { sniffImage } from './avatars.ts';
 import { isRealDate } from '@chickaa/contracts';
 import {notifyMembers} from './options.ts';
+import {activeSupporter} from '../lib/access.ts';
 import { membership, viewAccess } from './trips.ts';
 
 const { trips, tripMembers, users, expenses, expensePayers, expenseSplits, expenseRevisions, expenseReceipts, tripFxRates, settlements } = schema;
@@ -382,8 +383,13 @@ tripExpenseRoutes.post('/:id/expenses', async (c) => {
   const queued=c.req.header('X-Queued-User');
   if(queued&&queued!==me.id)throw forbidden('Sign in with the account that created this entry.');
   const input = await body(c, CreateExpenseRequest);
+  const dates=c.req.header('X-Cloud-Dates')?.split(',')??[];
+  if(dates.length){
+    if(!me.supporter.active)throw forbidden('Cloud scheduling requires Supporter.');
+    if(dates.length>90||dates.some((day,i)=>!/^\d{4}-\d{2}-\d{2}$/.test(day)||!isRealDate(day)||day<=(dates[i-1]??input.expenseDate)))throw new HttpError(400,'VALIDATION','Check repeat dates.');
+  }
   const { clientId, ...fields } = input;
-  const payloadHash = sha256(stableStringify(fields));
+  const payloadHash = sha256(stableStringify(dates.length?{fields,dates}:fields));
 
   // Same clientId again (retry after a lost response): return what we already saved.
   const replay = async () => {
@@ -412,34 +418,12 @@ tripExpenseRoutes.post('/:id/expenses', async (c) => {
         delete board.bill;
         await tx.update(trips).set({board}).where(eq(trips.id,tripId));
       }
-      const computed = compute(t, fields, rate, members, seedFrom(clientId));
-      await assertDisabledUnaffected(tx as unknown as Db, new Map(), builtNet(computed.built));
-      const [row] = await tx
-        .insert(expenses)
-        .values({
-          tripId,
-          clientId,
-          description: fields.description,
-          category: fields.category,
-          notes: fields.notes || null,
-          originalAmount: computed.built.total,
-          originalCurrency: fields.currency,
-          baseCurrency: t.baseCurrency,
-          exchangeRate: computed.built.rate,
-          rateSource: rate.source,
-          rateDate: rate.date,
-          baseAmount: computed.built.baseTotal,
-          splitType: fields.split.type,
-          expenseDate: fields.expenseDate,
-          createdBy: me.id,
-          payloadHash,
-        })
-        .returning({ id: expenses.id });
-      await writeLines(tx as unknown as Db, row!.id, computed);
-      await addRevision(tx as unknown as Db, row!.id, 1, 'create', me.id);
-      // Invite a friend: the first expense in a group trip unlocks both people's month.
-      await grantReferralReward(tx as unknown as Db, me.id, members.length-(board.guests?.length??0));
-      return row!.id;
+      const saved=await insertLedger(tx as unknown as Db,t,me.id,input,rate,payloadHash,members);
+      if(dates.length){
+        if(!await activeSupporter(tx as unknown as Db,me.id))throw forbidden('Cloud scheduling requires Supporter.');
+        await tx.insert(schema.repeats).values({userId:me.id,tripId,source:saved,dates,due:dates[0]!,request:input});
+      }
+      return saved;
     });
     const [e] = await loadExpenses(db, { ids: [id] });
     void notifyMembers(db,tripId,me.id).catch(()=>console.warn('Trip notification unavailable'));
@@ -877,7 +861,7 @@ expenseRoutes.on(['GET','PUT','DELETE'],'/:id/receipt/:page',async c=>{
    await db.delete(pages).where(where);
    return c.json({ok:true});
  }
- if(!me.supporter.active)throw new HttpError(403,'SUPPORTER_ONLY','Additional receipt pages require Supporter storage.');
+ if(!me.supporter.active&&!await activeSupporter(db,(await membership(db,expense.tripId,me.id)).trip.createdBy))throw new HttpError(403,'SUPPORTER_ONLY','Additional receipt pages require Supporter storage.');
  if(!expense.receiptVersion)throw new HttpError(409,'CONFLICT','Attach the first page first.');
  await rateLimit(db,'receipt:user:'+me.id,60,3600);
  const image=Buffer.from(await c.req.arrayBuffer()),mime=sniffImage(image);
@@ -886,3 +870,88 @@ expenseRoutes.on(['GET','PUT','DELETE'],'/:id/receipt/:page',async c=>{
  if(!saved)throw new HttpError(409,'CONFLICT','Page already attached. Refresh the expense.');
  return c.json({page});
 });
+
+async function insertLedger(tx:Db,t:TripRow,actor:string,input:z.output<typeof CreateExpenseRequest>,rate:RateDecision,payloadHash:string,members:string[]){
+ const tripId=t.id,{clientId,...fields}=input;
+      const computed = compute(t, fields, rate, members, seedFrom(clientId));
+      await assertDisabledUnaffected(tx as unknown as Db, new Map(), builtNet(computed.built));
+      const [row] = await tx
+        .insert(expenses)
+        .values({
+          tripId,
+          clientId,
+          description: fields.description,
+          category: fields.category,
+          notes: fields.notes || null,
+          originalAmount: computed.built.total,
+          originalCurrency: fields.currency,
+          baseCurrency: t.baseCurrency,
+          exchangeRate: computed.built.rate,
+          rateSource: rate.source,
+          rateDate: rate.date,
+          baseAmount: computed.built.baseTotal,
+          splitType: fields.split.type,
+          expenseDate: fields.expenseDate,
+          createdBy: actor,
+          payloadHash,
+        })
+        .returning({ id: expenses.id });
+      await writeLines(tx as unknown as Db, row!.id, computed);
+      await addRevision(tx as unknown as Db, row!.id, 1, 'create', actor);
+      const board=t.board as TripBoard;
+      // Invite a friend: the first expense in a group trip unlocks both people's month.
+      await grantReferralReward(tx as unknown as Db, actor, members.length-(board.guests?.length??0));
+      return row!.id;
+}
+
+const schedules=schema.repeats;
+tripExpenseRoutes.get('/:id/repeats',async c=>{
+ const trip=uuidParam(c,'id'),user=currentUser(c).id;
+ await membership(c.var.db,trip,user);
+ const rows=await c.var.db.select().from(schedules).where(and(eq(schedules.userId,user),eq(schedules.tripId,trip)));
+ return c.json(rows.map(r=>({id:r.id,title:CreateExpenseRequest.parse(r.request).description,due:r.due,left:r.dates.length,problem:r.problem})));
+});
+tripExpenseRoutes.on(['DELETE','POST'],'/:id/repeats/:job',async c=>{
+ const user=currentUser(c),trip=uuidParam(c,'id'),db=c.var.db;
+ await membership(db,trip,user.id);
+ const where=and(eq(schedules.tripId,trip),eq(schedules.id,uuidParam(c,'job')),eq(schedules.userId,user.id));
+ if(c.req.method==='DELETE')await db.delete(schedules).where(where);
+ else{
+  if(!user.supporter.active)throw forbidden();
+  await db.update(schedules).set({problem:null}).where(where);
+ }
+ return c.json({ok:true});
+});
+export const singaporeDay=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Singapore'}).format();
+// Never advance a schedule separately from its expense. Another worker may have
+// selected the same due date before the trip lock was acquired.
+export async function processRepeats(db:Db,fx:Env['Variables']['fx'],today=singaporeDay()){
+ const jobs=await db.select().from(schedules).where(and(sql`${schedules.due} <= ${today}`,isNull(schedules.problem))).orderBy(asc(schedules.due)).limit(100);
+ for(const j of jobs){
+  const where=and(eq(schedules.id,j.id),eq(schedules.due,j.due),isNull(schedules.problem));
+  try{
+   const {trip}=await membership(db,j.tripId,j.userId);
+   const input=CreateExpenseRequest.parse({...j.request as object,clientId:crypto.randomUUID(),expenseDate:j.due});
+   const rate=await decideRate(db,fx,trip,input);
+   await db.transaction(async tx=>{
+    const d=tx as unknown as Db;
+    const row=await lockTrip(d,j.tripId);
+    const [job]=await tx.select().from(schedules).where(where).for('update');
+    if(!job)return;
+    await membership(d,j.tripId,j.userId);
+    if(!await activeSupporter(d,j.userId))throw forbidden('Supporter access ended.');
+    const [source]=await tx.select({deleted:expenses.deletedAt}).from(expenses).where(eq(expenses.id,job.source));
+    if(!source||source.deleted)throw new HttpError(409,'CONFLICT','Original expense was deleted.');
+    const {clientId,...fields}=input;
+    await insertLedger(d,row,j.userId,input,rate,sha256(stableStringify(fields)),await memberIds(d,j.tripId));
+    const dates=job.dates.slice(1);
+    if(dates.length)await tx.update(schedules).set({dates,due:dates[0]!}).where(where);
+    else await tx.delete(schedules).where(where);
+   });
+  }catch(e){
+   if(e instanceof HttpError)await db.update(schedules).set({problem:e.message.slice(0,160)}).where(where);
+   else console.warn('Recurring expense deferred until the next run.');
+  }
+ }
+ return jobs.length;
+}

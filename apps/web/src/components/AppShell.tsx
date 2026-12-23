@@ -1,3 +1,4 @@
+import {SyncAgent} from './Cloud.tsx';
 import { Appearance } from './StylePicker.tsx';
 import { tr, chinese, switchLanguage } from '../lib/language.ts';
 import { SUPPORT_TELEGRAM } from '@chickaa/contracts';
@@ -23,7 +24,7 @@ export function AppShell() {
   return (
     <PrivacyGate key={user?.id}>
       <div className="flex min-h-dvh flex-col">
-        <Appearance />
+        <Appearance /><SyncAgent/>
         <header className="sticky top-0 z-20 border-b border-ink-900/5 bg-cream/90 backdrop-blur-xl [@media(prefers-reduced-transparency:reduce)]:bg-cream print:hidden">
           <div className="pt-safe px-safe pb-3">
             <div className={`mx-auto flex items-center justify-between ${width}`}>

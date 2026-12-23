@@ -12,14 +12,14 @@ import { Button, Card, FormError } from '../ui/index.tsx';
  * edit the expense can add, replace or remove it. Photos are shrunk on
  * the phone (~200 KB) before upload.
  */
-export function ReceiptCard({ e, canChange, onChange }: { e: Expense; canChange: boolean; onChange: (e: Expense) => void }) {
+export function ReceiptCard({ e, canChange, sponsored, onChange }: { sponsored?: boolean; e: Expense; canChange: boolean; onChange: (e: Expense) => void }) {
   const me = useMe();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string>();
   const src = e.receiptVersion ? `/api/v1/expenses/${e.id}/receipt?v=${e.receiptVersion}` : null;
-  const supporter = isSupporter(me);
+  const supporter = sponsored || isSupporter(me);
 
   const pick = async (file: File | undefined) => {
     if (!file) return;

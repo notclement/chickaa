@@ -373,3 +373,32 @@ export const receiptPages=pgTable('receipt_pages',{
  expenseId:uuid('expense_id').notNull().references(()=>expenses.id,{onDelete:'cascade'}),
  page:integer('page').notNull(),image:bytea('image').notNull(),mime:text('mime').notNull()
 },t=>[primaryKey({columns:[t.expenseId,t.page]})]);
+
+export const backups=pgTable('personal_backup',{
+ userId:uuid('user_id').primaryKey().references(()=>users.id,{onDelete:'cascade'}),
+ revision:uuid('revision').notNull(),data:jsonb('data').$type<Record<string,string>>().notNull()
+});
+export const repeats=pgTable('repeat_schedule',{
+ id:id(),tripId:uuid('trip_id').notNull().references(()=>trips.id,{onDelete:'cascade'}),
+ userId:uuid('user_id').notNull().references(()=>users.id,{onDelete:'cascade'}),
+ source:uuid('source').notNull().unique().references(()=>expenses.id,{onDelete:'cascade'}),
+ request:jsonb('request').notNull(),dates:jsonb('dates').$type<string[]>().notNull(),
+ due:date('due').notNull(),problem:text('problem')
+},t=>[index('schedule_due').on(t.due).where(sql`${t.problem} is null`)]);
+
+export const scanAccounts=pgTable('scan_accounts',{
+ userId:uuid('user_id').primaryKey().references(()=>users.id,{onDelete:'cascade'}),
+ credits:integer('credits').notNull().default(0),starter:boolean('starter').notNull().default(false)
+});
+export const scanPool=pgTable('scan_pool',{
+ tripId:uuid('trip_id').primaryKey().references(()=>trips.id,{onDelete:'cascade'}),revision:uuid("revision").notNull(),allowance:integer('allowance').notNull()
+});
+export const scanEvents=pgTable('scan_events',{
+ ref:text('ref').primaryKey(),ownerId:uuid('owner_id').notNull().references(()=>users.id,{onDelete:'cascade'}),
+ actorId:uuid('actor_id').notNull().references(()=>users.id,{onDelete:'cascade'}),
+ tripId:uuid('trip_id').references(()=>trips.id,{onDelete:'set null'}),poolRevision:uuid('pool_revision'),status:text('status').notNull(),createdAt:createdAt()
+},t=>[index('scan_history').on(t.ownerId,t.createdAt)]);
+
+export const scanCheck=pgTable('scan_check',{
+ version:text('version').primaryKey(),result:text('result').notNull(),checkedAt:ts('checked_at').defaultNow().notNull()
+});

@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router';
 import { ApiRequestError, errorMessage, patch, post } from '../api/client.ts';
 import { useAuth, useMe } from '../auth/AuthContext.tsx';
 import { RecoveryCodePanel } from '../auth/RecoveryCodePanel.tsx';
+import {Cloud} from '../components/Cloud.tsx';
 import { StylePicker } from '../components/StylePicker.tsx';
 import { Device } from '../components/Device.tsx';
 import { AppStatusCard } from '../components/AppStatusCard.tsx';
@@ -54,7 +55,7 @@ export function AccountScreen() {
               Supporter {me.supporter.lifetime ? '· for life' : supporterUntilText(me.supporter)}
             </span>
             <span className="block text-sm text-ink-700">
-              Your badge and storage for up to five receipt photos per expense are active.
+              Your extras include cloud sync, server repeats and up to five receipt photos per expense for everyone on trips you own.
             </span>
           </span>
           <span aria-hidden className="text-ink-500">
@@ -78,7 +79,7 @@ export function AccountScreen() {
       <Link to="/supporter" className="block py-2 text-center text-sm font-semibold text-tangerine-600">
         {tr('Compare free & Supporter features')}
       </Link>
-      <StylePicker />
+      <Cloud/><StylePicker />
       <Device />
       <ProfilePhotoCard />
       <DisplayNameCard />

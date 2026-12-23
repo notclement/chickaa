@@ -112,7 +112,7 @@ export function ExpenseDetailScreen() {
         </ul>
       </Card>
 
-      <ReceiptCard e={e} canChange={canChangeReceipt} onChange={setUpdated} />
+      <ReceiptCard e={e} sponsored={trip.sponsored} canChange={canChangeReceipt} onChange={setUpdated} />
 
       {!e.deleted && trip.status==='active' && trip.myRole!=='viewer' &&
         <ButtonLink variant="secondary" block needsNetwork to={'/trips/'+trip.id+'/expenses/new?repeat='+e.id}>Repeat expense</ButtonLink>}

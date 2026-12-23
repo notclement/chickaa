@@ -285,7 +285,7 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
   const online = useOnline();
   const [phrase, setPhrase] = useState(''),
     [end, setEnd] = useState(''),
-    [frequency, setFrequency] = useState('daily');
+    [hosted,setHosted]=useState(false),[frequency, setFrequency] = useState('daily');
   const key = 'chickaa.user.templates.' + me.id + '.' + trip.id;
   const [templates, setTemplates] = useState<FormState[]>(() => {
     try {
@@ -434,10 +434,10 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
       } else {
         saved = await api<Expense>(`/trips/${trip.id}/expenses`, {
           method: 'POST',
-          headers: revision ? { 'X-Receipt-Revision': revision } : {},
+          headers: {...(revision ? { 'X-Receipt-Revision': revision } : {}),...(dates.length&&hosted?{'X-Cloud-Dates':dates.join(',')}:{})},
           json: { ...req, clientId },
         });
-        if (dates.length) {
+        if (dates.length&&!hosted) {
           try {
             queue(me.id, trip.id, { ...req, clientId }, dates);
           } catch {
@@ -579,8 +579,9 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
             type="date"
             value={end}
             onChange={(e) => setEnd(e.target.value)}
-            hint="Optional. Up to 90 more entries. Due entries sync when this account opens online on this device. Signing out clears repeats."
+            hint="Optional. Up to 90 more entries. Local repeats run on this device and clear on logout."
           />
+          {me.supporter.active&&end&&<label className="block py-3 text-sm"><input type="checkbox" checked={hosted} onChange={e=>setHosted(e.target.checked)}/> Schedule on server · Supporter. Uses Singapore dates and the original split. Continues after logout. Manage on the trip page.</label>}
         </details>
       )}
       {end && (
@@ -592,7 +593,7 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
         <p className="mb-3 text-sm">New copy with today’s date. Check the payers, split and current rate before saving.</p>
       )}
       {!busy && !itemizing && (
-        <ReceiptScan
+        <ReceiptScan tripId={trip.id}
           current={f}
           hasPhoto={!!existing?.receiptVersion}
           onApply={(r, photo) => {
@@ -603,7 +604,7 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
               ...old,
               amount: r.amount ?? old.amount,
               description: r.description ?? old.description,
-              category: r.description && !old.categoryPicked ? (suggestCategory(r.description) ?? old.category) : old.category,
+              category: old.categoryPicked ? old.category : r.category ?? (r.description && suggestCategory(r.description) || old.category),
               date: r.date ?? old.date,
               currency: r.currency ?? old.currency,
               ...(r.currency && r.currency !== old.currency ? { rateMode: 'auto' as const, manualRate: '' } : {}),

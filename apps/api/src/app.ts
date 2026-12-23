@@ -12,8 +12,10 @@ import { setRateLimitScale } from './lib/rateLimit.ts';
 import type { Env } from './lib/types.ts';
 import { csrfGuard, securityHeaders } from './middleware/security.ts';
 import { frankfurter, type FxProvider } from './fx/provider.ts';
-import {identity} from './routes/identity.ts';
-import {options} from './routes/options.ts';
+import { scans } from './routes/scans.ts';
+import { cloud } from './routes/cloud.ts';
+import { identity } from './routes/identity.ts';
+import { options } from './routes/options.ts';
 import { boardRoutes } from './routes/board.ts';
 import { authRoutes } from './routes/auth.ts';
 import { avatarRoutes, myAvatarRoutes } from './routes/avatars.ts';
@@ -57,10 +59,21 @@ export function createApp({ config, db, pingDb, fx = frankfurter() }: AppDeps) {
   api.use('*', etag());
   // No legitimate request is bigger than this (profile photos ≤ 24 KB); receipt photos (≤ 300 KB)
   // get their own, larger limit. Sizes are checked again in the routes.
-  const tooLarge = (c: Context) => c.json({ error: { code: 'TOO_LARGE', message: 'Request too large' } }, 413, { Connection: 'close' });
+  const tooLarge = (c: Context) =>
+    c.json({ error: { code: 'TOO_LARGE', message: 'Request too large' } }, 413, { Connection: 'close' });
+  api.use('/cloud', bodyLimit({ maxSize: 512 * 1024, onError: tooLarge }));
   const smallBodies = bodyLimit({ maxSize: 64 * 1024, onError: tooLarge }); // close: an unread body corrupts the next request (B6)
   const receiptBodies = bodyLimit({ maxSize: RECEIPT_MAX_BYTES + 1024, onError: tooLarge });
-  api.use('*', (c, next) => (c.req.method === 'PUT' && /^\/api\/v1\/(?:expenses\/[^/]+\/receipt(?:\/[2-5])?|settlements\/[^/]+\/proof|trips\/[^/]+\/cover)$/.test(c.req.path) ? receiptBodies : smallBodies)(c, next));
+  api.use('*', (c, next) =>
+    c.req.path === '/api/v1/cloud'
+      ? next()
+      : c.req.method === 'POST' && c.req.path.startsWith('/api/v1/scans/trip/')
+        ? receiptBodies(c, next)
+        : (c.req.method === 'PUT' &&
+            /^\/api\/v1\/(?:expenses\/[^/]+\/receipt(?:\/[2-5])?|settlements\/[^/]+\/proof|trips\/[^/]+\/cover)$/.test(c.req.path)
+            ? receiptBodies
+            : smallBodies)(c, next),
+  );
 
   /** Keep-alive target for uptime pingers: never touches the database, so Neon can still sleep. */
   api.get('/ping', (c) => c.text('pong'));
@@ -90,8 +103,10 @@ export function createApp({ config, db, pingDb, fx = frankfurter() }: AppDeps) {
     await next();
   });
 
-  api.route('/identity',identity);
-  api.route('/options',options);
+  api.route('/scans', scans);
+  api.route('/cloud', cloud);
+  api.route('/identity', identity);
+  api.route('/options', options);
   api.route('/auth/me/avatar', myAvatarRoutes);
   api.route('/auth', authRoutes);
   api.route('/users', avatarRoutes);

@@ -11,11 +11,12 @@ export interface Scan {
 }
 
 function detectCurrency(text: string) {
-  const tokens: string[] = text.toUpperCase().match(/[A-Z]{3}/g) ?? [];
-  const found = new Set(CURRENCY_CODES.filter(code => tokens.includes(code)));
+  const tokens: string[] = text.toUpperCase().match(/\b[A-Z]{3}(?![A-Z])/g) ?? [];
+  const found = new Set(CURRENCY_CODES.filter((code) => tokens.includes(code)));
   for (const code of CURRENCY_CODES) {
     const symbol = CURRENCIES[code].symbol;
-    if (symbol !== '¥' && symbol !== 'RM' && symbol !== 'Rp' && text.includes(symbol)) found.add(code);
+    if (symbol !== '¥' && symbol !== 'RM' && symbol !== 'Rp' && text.includes(symbol) && !(code === 'SGD' && text.includes('US$')))
+      found.add(code);
   }
   if (/\bRM\s*\d/i.test(text)) found.add('MYR');
   if (/\bRp\.?\s*\d/i.test(text)) found.add('IDR');
@@ -27,16 +28,19 @@ function receiptDate(text: string) {
   const local = text.match(/\b(\d\d?)[./-](\d\d?)[./-](20\d\d)\b/);
   const parts = iso ? iso.slice(1) : local && Number(local[1]) > 12 ? [local[3], local[2], local[1]] : [];
   if (!parts.length) return;
-  const day = parts.map(n => n!.padStart(2,'0')).join('-');
+  const day = parts.map((n) => n!.padStart(2, '0')).join('-');
   const date = new Date(day);
   if (!isNaN(+date) && date.toISOString().startsWith(day)) return day;
 }
 
 export function parseReceipt(text: string, fallback: CurrencyCode): Scan {
-  const rows = text.split(/\r?\n/).map(r => r.trim()).filter(Boolean);
+  const rows = text
+    .split(/\r?\n/)
+    .map((r) => r.trim())
+    .filter(Boolean);
   const currency = detectCurrency(text);
   const cur = currency ?? fallback;
-  const description = rows.find(r => /[\p{L}]{2}/u.test(r) && !/receipt|invoice|total|tax|gst|tel\b|^\d|合计/i.test(r))?.slice(0,80);
+  const description = rows.find((r) => /[\p{L}]{2}/u.test(r) && !/receipt|invoice|total|tax|gst|tel\b|^\d|合计/i.test(r))?.slice(0, 80);
   const result: Scan = { description, currency, date: receiptDate(text), lines: [], charges: [] };
   const totals = new Set<string>();
   for (const row of rows) {
@@ -51,10 +55,16 @@ export function parseReceipt(text: string, fallback: CurrencyCode): Scan {
     if (!value) continue;
     const amount = formatAmount(value, cur).replaceAll(',', '');
     if (/sub\s*total|小计|小計/i.test(label)) continue;
-    if (/\b(total|amount due|amount payable|net payable)\b|合计|总计|实付|總計|应付/i.test(label) && !/tax|gst|vat|discount|saving/i.test(label)) totals.add(amount);
+    if (/\b(total|amount due|amount payable|net payable)\b|合计|总计|实付|總計|应付/i.test(label) && !/tax|gst|vat|discount|saving/i.test(label))
+      totals.add(amount);
     else if (/tax|gst|vat|tip\b|service|discount|voucher|服务费|折扣/i.test(label)) result.charges.push(row);
-    else if (row !== description && /[\p{L}]/u.test(label) && !/date|time|card|tel\b|order|invoice|receipt|[/:]\d/i.test(label)
-      && (CURRENCIES[cur].decimals === 0 || /[.,]\d\d$/.test(raw))) result.lines.push({ name: label.slice(0,60), amount });
+    else if (
+      row !== description &&
+      /[\p{L}]/u.test(label) &&
+      !/date|time|card|tel\b|order|invoice|receipt|[/:]\d/i.test(label) &&
+      (CURRENCIES[cur].decimals === 0 || /[.,]\d\d$/.test(raw))
+    )
+      result.lines.push({ name: label.slice(0, 60), amount });
   }
   if (totals.size === 1 && !/refund|退款/i.test(text)) result.amount = [...totals][0];
   return result;
@@ -65,10 +75,15 @@ export async function recognize(file: File, chinese: boolean, signal: AbortSigna
   signal.throwIfAborted();
   const root = location.origin + '/ocr';
   const worker = await createWorker(chinese ? 'eng+chi_sim' : 'eng', OEM.LSTM_ONLY, {
-    workerPath: root + '/worker.min.js', corePath: root + '/core.wasm.js',
-    langPath: root, workerBlobURL: false, errorHandler: () => {},
+    workerPath: root + '/worker.min.js',
+    corePath: root + '/core.wasm.js',
+    langPath: root,
+    workerBlobURL: false,
+    errorHandler: () => {},
   });
-  const stop = () => { void worker.terminate(); };
+  const stop = () => {
+    void worker.terminate();
+  };
   signal.addEventListener('abort', stop);
   try {
     signal.throwIfAborted();

@@ -11,6 +11,7 @@ import {
   type TripListResponse,
   type TripSummary,
 } from '@chickaa/contracts';
+import { requestOrigin } from '../config.ts';
 import { schema, type Db } from '@chickaa/db';
 import { and, asc, count, desc, eq, isNull, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
@@ -288,7 +289,7 @@ tripRoutes.post('/:id/invitations', async (c) => {
   const res: CreatedInvitation = {
     invitation: toInvitation(inv!),
     token,
-    url: `${c.var.config.publicOrigin}/join/${token}`,
+    url: `${requestOrigin(c.var.config.publicOrigin,c.req.header('host'))}/join/${token}`,
   };
   return c.json(res, 201);
 });

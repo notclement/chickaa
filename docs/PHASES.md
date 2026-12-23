@@ -20,6 +20,12 @@
 | — | Test report run 3 fixes (F1–F10) | ✅ Done | 1.8.0 |
 | — | New-trip flood guard + Flagged folder | ✅ Done | 1.9.0 |
 | — | Supporter extras (recap, export, receipts, early access), referral after first expense, faster reloads, FX precision | ✅ Done | 1.10.0 |
+| — | Keep perks visible during payment outages, wait for complete reports, round recap averages and resolve Windows build paths. | Implemented | 1.10.2 |
+| — | Supporter preview for on-device English and simplified Chinese receipt scanning with optional photo sharing. | Implemented | 1.11.0 |
+| — | Split items among selected people and allocate taxes, tips and discounts to the cent. | Implemented | 1.12.0 |
+| — | Search and filter expenses, repeat a purchase with today’s date and review possible duplicates. | Implemented | 1.13.0 |
+| — | Download a paginated PDF directly, compare spending days and see your share by category. | Implemented | 1.14.0 |
+| — | Set a trip budget in Settings. Track remaining spend, prepare settlement reminders and see pending referrals. | Implemented | 1.15.0 |
 
 ## 1 · Foundation + PWA shell
 Project setup, brand (ChickAA / 别鸡较 and the chick icon), installable app with icons and iPhone launch screens, offline app shell, update prompt, install instructions, security headers, Docker, automated tests and CI.

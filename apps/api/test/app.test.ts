@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
-import { loadConfig } from '../src/config.ts';
+import { loadConfig, requestOrigin } from '../src/config.ts';
 
 function setup(pingDb = async () => true) {
   const dist = mkdtempSync(join(tmpdir(), 'chickaa-web-'));
@@ -17,6 +17,12 @@ function setup(pingDb = async () => true) {
 }
 
 describe('api', () => {
+  it('keeps links on the requested ChickAA domain and limits aliases to the hosted service',()=>{
+    const main='https://chickaa-sg.onrender.com';
+    for(const host of ['chickaa.sg','split.clement.sg']) expect(requestOrigin(main,host)).toBe('https://'+host);
+    expect(requestOrigin(main,'unknown.test')).toBe(main);
+    expect(requestOrigin('http://localhost:8080','chickaa.sg')).toBe('http://localhost:8080');
+  });
   it('reports health and db status', async () => {
     const res = await setup().request('/api/v1/health');
     expect(res.status).toBe(200);

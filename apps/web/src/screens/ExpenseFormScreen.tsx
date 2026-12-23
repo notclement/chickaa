@@ -1,4 +1,14 @@
-import type { ExpenseListResponse, CreateExpenseRequest, Expense, ExpenseCategory, FxRateResponse, Member, RateChoice, SplitRequest, TripDetail } from '@chickaa/contracts';
+import type {
+  ExpenseListResponse,
+  CreateExpenseRequest,
+  Expense,
+  ExpenseCategory,
+  FxRateResponse,
+  Member,
+  RateChoice,
+  SplitRequest,
+  TripDetail,
+} from '@chickaa/contracts';
 import {
   buildExpense,
   CURRENCIES,
@@ -15,8 +25,8 @@ import {
   type SplitInput,
 } from '@chickaa/core';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import {ItemSplit} from '../components/ItemSplit.tsx';
-import type {Scan} from '../lib/receipt.ts';
+import { ItemSplit } from '../components/ItemSplit.tsx';
+import type { Scan } from '../lib/receipt.ts';
 import { ReceiptScan } from '../components/ReceiptScan.tsx';
 import { canUseFeature } from '../lib/supporter.ts';
 import { compressReceipt } from '../lib/compressImage.ts';
@@ -104,7 +114,10 @@ function initialState(trip: TripDetail, me: string, existing?: Expense): FormSta
     splitType: existing.splitType,
     included: Object.fromEntries(ids.map((id) => [id, inSplit.has(id)])),
     exact: { ...all(''), ...Object.fromEntries(existing.splits.map((s) => [s.userId, fmt(s.amount)])) },
-    percents: { ...all(''), ...Object.fromEntries(existing.splits.filter((s) => s.percentBp).map((s) => [s.userId, formatPercent(s.percentBp!)])) },
+    percents: {
+      ...all(''),
+      ...Object.fromEntries(existing.splits.filter((s) => s.percentBp).map((s) => [s.userId, formatPercent(s.percentBp!)])),
+    },
     shares: { ...all(0), ...Object.fromEntries(existing.splits.map((s) => [s.userId, s.shares ?? 1])) },
     rateMode: existing.rateSource === 'manual' ? 'manual' : 'auto',
     manualRate: existing.rateSource === 'manual' ? existing.rate : '',
@@ -131,10 +144,16 @@ function toRequest(
       split = { type: 'equal', participants: ids.filter((id) => f.included[id]) };
       break;
     case 'exact':
-      split = { type: 'exact', amounts: ids.filter((id) => f.exact[id]?.trim()).map((id) => ({ userId: id, amount: normalizeAmountInput(f.exact[id]!) })) };
+      split = {
+        type: 'exact',
+        amounts: ids.filter((id) => f.exact[id]?.trim()).map((id) => ({ userId: id, amount: normalizeAmountInput(f.exact[id]!) })),
+      };
       break;
     case 'percentage':
-      split = { type: 'percentage', percents: ids.filter((id) => f.percents[id]?.trim()).map((id) => ({ userId: id, percent: f.percents[id]!.trim() })) };
+      split = {
+        type: 'percentage',
+        percents: ids.filter((id) => f.percents[id]?.trim()).map((id) => ({ userId: id, percent: f.percents[id]!.trim() })),
+      };
       break;
     case 'shares':
       split = { type: 'shares', shares: ids.filter((id) => (f.shares[id] ?? 0) > 0).map((id) => ({ userId: id, shares: f.shares[id]! })) };
@@ -148,7 +167,17 @@ function toRequest(
     else rate = { source: 'api' };
   }
 
-  return { description: f.description.trim(), category: f.category, notes: f.notes.trim() || null, expenseDate: f.date, currency: f.currency, amount, rate, payers, split };
+  return {
+    description: f.description.trim(),
+    category: f.category,
+    notes: f.notes.trim() || null,
+    expenseDate: f.date,
+    currency: f.currency,
+    amount,
+    rate,
+    payers,
+    split,
+  };
 }
 
 /** Client-side preview with the same engine the server uses. */
@@ -159,8 +188,10 @@ function preview(f: FormState, members: Member[], rate: string | null, baseCurre
   try {
     let split: SplitInput;
     const s = req.split;
-    if (s.type === 'exact') split = { type: 'exact', amounts: s.amounts.map((a) => ({ userId: a.userId, amount: tryParseAmount(a.amount, f.currency) ?? -1n })) };
-    else if (s.type === 'percentage') split = { type: 'percentage', percents: s.percents.map((p) => ({ userId: p.userId, basisPoints: parsePercent(p.percent) })) };
+    if (s.type === 'exact')
+      split = { type: 'exact', amounts: s.amounts.map((a) => ({ userId: a.userId, amount: tryParseAmount(a.amount, f.currency) ?? -1n })) };
+    else if (s.type === 'percentage')
+      split = { type: 'percentage', percents: s.percents.map((p) => ({ userId: p.userId, basisPoints: parsePercent(p.percent) })) };
     else split = s;
     const built = buildExpense({
       total,
@@ -179,20 +210,29 @@ function preview(f: FormState, members: Member[], rate: string | null, baseCurre
 
 export function NewExpenseScreen() {
   const { id } = useParams();
-  const [params]=useSearchParams();
-  const repeat=params.get('repeat');
-  const [source,setSource]=useState<Expense>();
-  const [error,setError]=useState<unknown>();
-  useEffect(()=>{
-    if(!repeat)return;
-    let current=true;
-    api<Expense>('/expenses/'+encodeURIComponent(repeat)).then(e=>{if(current)setSource(e)},err=>{if(current)setError(err)});
-    return ()=>{current=false};
-  },[repeat]);
-  if(repeat&&error)return <ErrorState message={errorMessage(error)}/>;
-  if(repeat&&source?.id!==repeat)return <Loading/>;
-  if(repeat&&source&&(source.deleted||source.tripId!==id))return <ErrorState message="Choose an active expense from this trip."/>;
-  return <ExpenseFormLoader key={repeat??id} tripId={id!} repeat={repeat?source:undefined} />;
+  const [params] = useSearchParams();
+  const repeat = params.get('repeat');
+  const [source, setSource] = useState<Expense>();
+  const [error, setError] = useState<unknown>();
+  useEffect(() => {
+    if (!repeat) return;
+    let current = true;
+    api<Expense>('/expenses/' + encodeURIComponent(repeat)).then(
+      (e) => {
+        if (current) setSource(e);
+      },
+      (err) => {
+        if (current) setError(err);
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [repeat]);
+  if (repeat && error) return <ErrorState message={errorMessage(error)} />;
+  if (repeat && source?.id !== repeat) return <Loading />;
+  if (repeat && source && (source.deleted || source.tripId !== id)) return <ErrorState message="Choose an active expense from this trip." />;
+  return <ExpenseFormLoader key={repeat ?? id} tripId={id!} repeat={repeat ? source : undefined} />;
 }
 
 export function EditExpenseScreen() {
@@ -220,21 +260,24 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
   const me = useMe();
   const navigate = useNavigate();
   useFreshMe();
-  const [scan,setScan]=useState<Scan>();
-  const [itemizing,setItemizing]=useState(false);
-  const [attachment,setAttachment] = useState<File>();
-  const [savedId,setSavedId] = useState<string>();
+  const [scan, setScan] = useState<Scan>();
+  const [itemizing, setItemizing] = useState(false);
+  const [attachment, setAttachment] = useState<File>();
+  const [savedId, setSavedId] = useState<string>();
   const [clientId] = useState(() => crypto.randomUUID());
   const initial = useMemo(() => {
-    const state=initialState(trip, me.id, existing??repeat);
-    return repeat?{...state,date:todayLocal(),rateMode:'auto' as const,manualRate:''}:state;
+    const state = initialState(trip, me.id, existing ?? repeat);
+    return repeat ? { ...state, date: todayLocal(), rateMode: 'auto' as const, manualRate: '' } : state;
   }, [trip, me.id, existing, repeat]);
-  const [duplicate,setDuplicate]=useState<Expense>();
-  const [ack,setAck]=useState('');
+  const [duplicate, setDuplicate] = useState<Expense>();
+  const [ack, setAck] = useState('');
 
   const [f, setF] = useState<FormState>(initial);
-  const fingerprint=JSON.stringify([f.amount,f.currency,f.date,f.description.trim().toLowerCase()]);
-  useEffect(()=>{setDuplicate(undefined);setAck('')},[fingerprint]);
+  const fingerprint = JSON.stringify([f.amount, f.currency, f.date, f.description.trim().toLowerCase()]);
+  useEffect(() => {
+    setDuplicate(undefined);
+    setAck('');
+  }, [fingerprint]);
   const [suggestion, setSuggestion] = useState<FxRateResponse | null>(null);
   const [rateError, setRateError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -260,7 +303,14 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
       return;
     }
     if (existing && existing.currency === f.currency && existing.expenseDate === f.date && existing.rateSource !== 'manual') {
-      setSuggestion({ from: f.currency, to: base, rate: existing.rate, date: existing.rateDate, source: existing.rateSource === 'trip_fixed' ? 'trip_fixed' : 'api', provider: null });
+      setSuggestion({
+        from: f.currency,
+        to: base,
+        rate: existing.rate,
+        date: existing.rateDate,
+        source: existing.rateSource === 'trip_fixed' ? 'trip_fixed' : 'api',
+        provider: null,
+      });
       return;
     }
     let cancelled = false;
@@ -279,7 +329,13 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
     };
   }, [foreign, f.currency, f.date, trip.id, base, existing]);
 
-  const effectiveRate = !foreign ? '1' : f.rateMode === 'manual' ? (isValidRate(f.manualRate) ? f.manualRate : null) : (suggestion?.rate ?? null);
+  const effectiveRate = !foreign
+    ? '1'
+    : f.rateMode === 'manual'
+      ? isValidRate(f.manualRate)
+        ? f.manualRate
+        : null
+      : (suggestion?.rate ?? null);
   // Sanity check for typed rates (test report U2).
   const offBy = foreign && f.rateMode === 'manual' && suggestion && isValidRate(f.manualRate) ? rateOffBy(f.manualRate, suggestion.rate) : null;
   const rateSuspicious = offBy !== null && offBy > 1.2;
@@ -294,7 +350,7 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if(itemizing) return setError('Apply or discard your item split first.');
+    if (itemizing) return setError('Apply or discard your item split first.');
     setTriedSubmit(true);
     setError(undefined);
     setUncertain(false);
@@ -303,11 +359,21 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
     if (rateSuspicious && !rateConfirmed) return setError('Please confirm the exchange rate (it’s very different from the rate for that date).');
     setBusy(true);
     try {
-      if (!existing && !uncertain && ack!==fingerprint) {
-        const {expenses}=await api<ExpenseListResponse>('/trips/'+trip.id+'/expenses');
-        const match=expenses.find(row=>row.clientId!==clientId && row.currency===f.currency && row.expenseDate===f.date
-          && BigInt(row.amount)===pv.total && row.description.trim().toLowerCase()===f.description.trim().toLowerCase());
-        if(match){setDuplicate(match);setBusy(false);return;}
+      if (!existing && !uncertain && ack !== fingerprint) {
+        const { expenses } = await api<ExpenseListResponse>('/trips/' + trip.id + '/expenses');
+        const match = expenses.find(
+          (row) =>
+            row.clientId !== clientId &&
+            row.currency === f.currency &&
+            row.expenseDate === f.date &&
+            BigInt(row.amount) === pv.total &&
+            row.description.trim().toLowerCase() === f.description.trim().toLowerCase(),
+        );
+        if (match) {
+          setDuplicate(match);
+          setBusy(false);
+          return;
+        }
       }
       const req = toRequest(f, trip.members, suggestion, base, rateSuspicious && rateConfirmed);
       let saved: Expense;
@@ -324,7 +390,7 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
       if (attachment) {
         try {
           const image = await compressReceipt(attachment);
-          await api('/expenses/' + saved.id + '/receipt', {method:'PUT',body:image,headers:{'Content-Type':image.type}});
+          await api('/expenses/' + saved.id + '/receipt', { method: 'PUT', body: image, headers: { 'Content-Type': image.type } });
         } catch {
           setSavedId(saved.id);
           setBusy(false);
@@ -346,26 +412,49 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
     }
   };
 
-  if (savedId) return <Card>
-    <p>Expense saved. The photo upload failed. Open the expense to add just the photo.</p>
-    <Button onClick={()=>navigate('/expenses/'+savedId,{replace:true})}>Open saved expense</Button>
-  </Card>;
+  if (savedId)
+    return (
+      <Card>
+        <p>Expense saved. The photo upload failed. Open the expense to add just the photo.</p>
+        <Button onClick={() => navigate('/expenses/' + savedId, { replace: true })}>Open saved expense</Button>
+      </Card>
+    );
   const totalMinor = pv.total ?? null;
   const shareOf = (uid: string) => (pv.ok ? pv.built.splits.find((s) => s.userId === uid) : undefined);
 
   return (
     <>
-      <ScreenTitle title={existing ? 'Edit expense' : 'Add expense'} subtitle={trip.name} back={existing ? `/expenses/${existing.id}` : `/trips/${trip.id}`} />
-      {repeat&&<p className="mb-3 text-sm">New copy with today’s date. Check the payers, split and current rate before saving.</p>}
-      {!busy && !itemizing && canUseFeature('receiptScan',me) && <ReceiptScan current={f} hasPhoto={!!existing?.receiptVersion} onApply={(r,photo)=>{
-        setScan(r); setAttachment(photo);
-        setRateConfirmed(false);
-        setF(old=>({...old, amount:r.amount ?? old.amount, description:r.description ?? old.description,
-          category: r.description && !old.categoryPicked ? suggestCategory(r.description) ?? old.category : old.category,
-          date:r.date ?? old.date,currency:r.currency ?? old.currency,
-          ...(r.currency && r.currency !== old.currency ? {rateMode:'auto' as const,manualRate:''} : {})}));
-      }}/>}
-      {attachment && <Button variant="ghost" type="button" onClick={()=>setAttachment(undefined)}>Remove pending photo</Button>}
+      <ScreenTitle
+        title={existing ? 'Edit expense' : 'Add expense'}
+        subtitle={trip.name}
+        back={existing ? `/expenses/${existing.id}` : `/trips/${trip.id}`}
+      />
+      {repeat && <p className="mb-3 text-sm">New copy with today’s date. Check the payers, split and current rate before saving.</p>}
+      {!busy && !itemizing && canUseFeature('receiptScan', me) && (
+        <ReceiptScan
+          current={f}
+          hasPhoto={!!existing?.receiptVersion}
+          onApply={(r, photo) => {
+            setScan(r);
+            setAttachment(photo);
+            setRateConfirmed(false);
+            setF((old) => ({
+              ...old,
+              amount: r.amount ?? old.amount,
+              description: r.description ?? old.description,
+              category: r.description && !old.categoryPicked ? (suggestCategory(r.description) ?? old.category) : old.category,
+              date: r.date ?? old.date,
+              currency: r.currency ?? old.currency,
+              ...(r.currency && r.currency !== old.currency ? { rateMode: 'auto' as const, manualRate: '' } : {}),
+            }));
+          }}
+        />
+      )}
+      {attachment && (
+        <Button variant="ghost" type="button" onClick={() => setAttachment(undefined)}>
+          Remove pending photo
+        </Button>
+      )}
       <form onSubmit={submit} className="space-y-4" noValidate>
         <Card>
           <div className="grid grid-cols-[1fr_auto] gap-3">
@@ -386,10 +475,17 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
               ))}
             </SelectField>
           </div>
-          <TextField className="mt-3" label="What was it for?" placeholder="Dinner at Jimbaran" value={f.description} onChange={(e) => {
+          <TextField
+            className="mt-3"
+            label="What was it for?"
+            placeholder="Dinner at Jimbaran"
+            value={f.description}
+            onChange={(e) => {
               const description = e.target.value;
               setF((s) => ({ ...s, description, category: s.categoryPicked ? s.category : (suggestCategory(description) ?? 'other') }));
-            }} maxLength={80} />
+            }}
+            maxLength={80}
+          />
           <fieldset className="mt-3">
             <legend className="mb-1.5 text-sm font-semibold text-ink-700">Category</legend>
             <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Category">
@@ -426,14 +522,19 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
           )}
           {rateSuspicious && suggestion && (
             <label className="mt-2 flex items-start gap-3 rounded-2xl bg-owes/10 px-4 py-3 text-sm" data-testid="rate-warning">
-              <input type="checkbox" checked={rateConfirmed} onChange={(e) => setRateConfirmed(e.target.checked)} className="mt-0.5 size-5 accent-tangerine-500" />
+              <input
+                type="checkbox"
+                checked={rateConfirmed}
+                onChange={(e) => setRateConfirmed(e.target.checked)}
+                className="mt-0.5 size-5 accent-tangerine-500"
+              />
               <span>
                 <b>
                   This rate is {offBy! >= 10 ? `${Math.round(offBy!)}×` : `${Math.round((offBy! - 1) * 100)}%`} away from the rate for{' '}
                   {suggestion.date}
                 </b>{' '}
-                (1 {f.currency} = {suggestion.rate} {base}).{pv.ok ? ` It makes this expense ${money(pv.built.baseTotal, base)}.` : ''} Tick if that’s
-                right.
+                (1 {f.currency} = {suggestion.rate} {base}).{pv.ok ? ` It makes this expense ${money(pv.built.baseTotal, base)}.` : ''} Tick if
+                that’s right.
               </span>
             </label>
           )}
@@ -442,14 +543,26 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
         <Card>
           <div className="flex items-center justify-between">
             <h2 className="font-bold">Paid by</h2>
-            <button type="button" className="rounded-xl px-2 py-1 text-sm font-semibold text-tangerine-600" onClick={() => set('multiPayer', !f.multiPayer)}>
+            <button
+              type="button"
+              className="rounded-xl px-2 py-1 text-sm font-semibold text-tangerine-600"
+              onClick={() => set('multiPayer', !f.multiPayer)}
+            >
               {f.multiPayer ? 'One person' : 'Several people'}
             </button>
           </div>
           {!f.multiPayer ? (
             <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Who paid">
               {trip.members.map((m) => (
-                <Chip key={m.userId} selected={f.payer === m.userId} onClick={() => set('payer', m.userId)} label={m.userId === me.id ? 'You' : m.displayName} avatarName={m.displayName} id={m.userId} role="radio" />
+                <Chip
+                  key={m.userId}
+                  selected={f.payer === m.userId}
+                  onClick={() => set('payer', m.userId)}
+                  label={m.userId === me.id ? 'You' : m.displayName}
+                  avatarName={m.displayName}
+                  id={m.userId}
+                  role="radio"
+                />
               ))}
             </div>
           ) : (
@@ -459,19 +572,39 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
               values={f.payerAmounts}
               onChange={(uid, v) => setIn('payerAmounts', uid, v)}
               suffix={f.currency}
-              remaining={remaining(totalMinor, trip.members.map((m) => f.payerAmounts[m.userId] ?? ''), f.currency)}
+              remaining={remaining(
+                totalMinor,
+                trip.members.map((m) => f.payerAmounts[m.userId] ?? ''),
+                f.currency,
+              )}
             />
           )}
         </Card>
 
         <Card>
           <h2 className="font-bold">Split</h2>
-          {itemizing ? <ItemSplit members={trip.members} currency={f.currency} total={totalMinor} seed={seedFrom(existing?.clientId ?? clientId)} scan={scan}
-            cancel={()=>{setItemizing(false);setError(undefined)}} apply={exact=>{
-              setF(old=>({...old,splitType:'exact',exact}));setItemizing(false);setError(undefined)
-            }}/> : <Button type="button" variant="secondary" className="mt-3" block onClick={()=>setItemizing(true)}>
-              Split by item{scan?.lines.length ? ' · '+scan.lines.length+' detected' : ''}
-            </Button>}
+          {itemizing ? (
+            <ItemSplit
+              members={trip.members}
+              currency={f.currency}
+              total={totalMinor}
+              seed={seedFrom(existing?.clientId ?? clientId)}
+              scan={scan}
+              cancel={() => {
+                setItemizing(false);
+                setError(undefined);
+              }}
+              apply={(exact) => {
+                setF((old) => ({ ...old, splitType: 'exact', exact }));
+                setItemizing(false);
+                setError(undefined);
+              }}
+            />
+          ) : (
+            <Button type="button" variant="secondary" className="mt-3" block onClick={() => setItemizing(true)}>
+              Split by item{scan?.lines.length ? ' · ' + scan.lines.length + ' detected' : ''}
+            </Button>
+          )}
           <div className="mt-3 grid grid-cols-4 gap-1 rounded-2xl bg-ink-900/5 p-1" role="tablist" aria-label="Split method">
             {(
               [
@@ -499,7 +632,12 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
               {trip.members.map((m) => (
                 <li key={m.userId}>
                   <label className="flex min-h-12 items-center gap-3 py-1">
-                    <input type="checkbox" checked={!!f.included[m.userId]} onChange={(e) => setIn('included', m.userId, e.target.checked)} className="size-5 accent-tangerine-500" />
+                    <input
+                      type="checkbox"
+                      checked={!!f.included[m.userId]}
+                      onChange={(e) => setIn('included', m.userId, e.target.checked)}
+                      className="size-5 accent-tangerine-500"
+                    />
                     <Avatar name={m.displayName} id={m.userId} size="sm" />
                     <span className="flex-1 font-semibold">{m.userId === me.id ? 'You' : m.displayName}</span>
                     <ShareHint share={shareOf(m.userId)} base={base} />
@@ -516,7 +654,11 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
               values={f.exact}
               onChange={(uid, v) => setIn('exact', uid, v)}
               suffix={f.currency}
-              remaining={remaining(totalMinor, trip.members.map((m) => f.exact[m.userId] ?? ''), f.currency)}
+              remaining={remaining(
+                totalMinor,
+                trip.members.map((m) => f.exact[m.userId] ?? ''),
+                f.currency,
+              )}
             />
           )}
 
@@ -578,12 +720,27 @@ function ExpenseForm({ trip, existing, repeat }: { trip: TripDetail; existing?: 
         </Card>
 
         {triedSubmit && !pv.ok && pv.error && <FormError message={pv.error} />}
-        {duplicate&&<Card>
-          <p role="alert" className="font-bold">Possible duplicate expense</p>
-          <a className="underline" href={'/expenses/'+duplicate.id} target="_blank" rel="noreferrer">{duplicate.description} · {money(duplicate.amount,duplicate.currency)}</a>
-          <p className="my-2 text-sm">The description, date and amount match. Is this a separate purchase?</p>
-          <Button type="button" variant="secondary" onClick={()=>{setAck(fingerprint);setDuplicate(undefined)}}>Yes, allow another</Button>
-        </Card>}
+        {duplicate && (
+          <Card>
+            <p role="alert" className="font-bold">
+              Possible duplicate expense
+            </p>
+            <a className="underline" href={'/expenses/' + duplicate.id} target="_blank" rel="noreferrer">
+              {duplicate.description} · {money(duplicate.amount, duplicate.currency)}
+            </a>
+            <p className="my-2 text-sm">The description, date and amount match. Is this a separate purchase?</p>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setAck(fingerprint);
+                setDuplicate(undefined);
+              }}
+            >
+              Yes, allow another
+            </Button>
+          </Card>
+        )}
         <FormError message={error} />
         {conflict && existing && (
           <Button type="button" variant="secondary" block onClick={() => window.location.reload()}>
@@ -675,7 +832,9 @@ function RateBox(props: {
               1 {f.currency} = {suggestion.rate} {base}
             </b>
             <span className="block text-ink-500">
-              {suggestion.source === 'trip_fixed' ? 'Trip’s fixed rate' : `Daily rate for ${suggestion.date}${suggestion.provider ? ` · ${suggestion.provider}` : ''}`}
+              {suggestion.source === 'trip_fixed'
+                ? 'Trip’s fixed rate'
+                : `Daily rate for ${suggestion.date}${suggestion.provider ? ` · ${suggestion.provider}` : ''}`}
             </span>
           </p>
         ) : (
@@ -744,7 +903,10 @@ function PerPerson(props: {
         ))}
       </ul>
       {props.remaining && (
-        <p className={`mt-2 text-right text-sm font-semibold ${props.remaining.ok ? 'text-owed' : 'text-tangerine-700'}`} data-testid="remaining">
+        <p
+          className={`mt-2 text-right text-sm font-semibold ${props.remaining.ok ? 'text-owed' : 'text-tangerine-700'}`}
+          data-testid="remaining"
+        >
           {props.remaining.text}
         </p>
       )}
@@ -757,7 +919,21 @@ function ShareHint({ share, base }: { share?: { original: bigint; base: bigint }
   return <span className="text-sm text-ink-500 tabular-nums">{money(share.base, base)}</span>;
 }
 
-function Chip({ selected, onClick, label, avatarName, id, role }: { selected: boolean; onClick: () => void; label: string; avatarName: string; id: string; role?: string }) {
+function Chip({
+  selected,
+  onClick,
+  label,
+  avatarName,
+  id,
+  role,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  label: string;
+  avatarName: string;
+  id: string;
+  role?: string;
+}) {
   return (
     <button
       type="button"
@@ -776,7 +952,12 @@ function Chip({ selected, onClick, label, avatarName, id, role }: { selected: bo
 
 function StepButton({ children, onClick, label }: { children: React.ReactNode; onClick: () => void; label: string }) {
   return (
-    <button type="button" aria-label={label} onClick={onClick} className="grid size-10 place-items-center rounded-full bg-ink-900/5 text-lg font-bold active:bg-ink-900/10">
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="grid size-10 place-items-center rounded-full bg-ink-900/5 text-lg font-bold active:bg-ink-900/10"
+    >
       {children}
     </button>
   );

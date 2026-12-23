@@ -7,7 +7,7 @@ ChickAA is a group-trip expense app. Log what everyone pays during the trip, in 
 
 It's a Progressive Web App: open it in your phone's browser and add it to your home screen. There's nothing to download from an app store.
 
-**Live app:** https://chickaa-sg.onrender.com · **Version:** 1.10.1
+**Live app:** https://chickaa-sg.onrender.com · **Version:** 1.15.0
 
 ## Highlights
 
@@ -18,6 +18,10 @@ It's a Progressive Web App: open it in your phone's browser and add it to your h
 - ✅ "I've sent it" / "Got it" tracking until everyone is settled
 - 🔗 Invite friends with a link or QR code, no email or phone number needed
 - 📲 Installs on iPhone and Android; trips stay viewable with no signal
+
+- Set a shared budget, split restaurant items and share settlement reminders.
+- Search by payer, description or date. Repeat an expense and check possible duplicates.
+- Supporters can scan receipts on their device and download PDF reports.
 
 ## Documentation
 

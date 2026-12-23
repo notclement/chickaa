@@ -18,7 +18,12 @@ async function adminApi(browser: Browser) {
       },
       { method, path, body },
     );
-  const reg = await call('POST', '/auth/register', { username: 'admin', password: PASSWORD, displayName: 'Admin', adminSetupCode: 'e2e-admin-code' });
+  const reg = await call('POST', '/auth/register', {
+    username: 'admin',
+    password: PASSWORD,
+    displayName: 'Admin',
+    adminSetupCode: 'e2e-admin-code',
+  });
   if (reg.status !== 201) await call('POST', '/auth/login', { username: 'admin', password: PASSWORD });
   return { call, close: () => ctx.close() };
 }
@@ -26,7 +31,10 @@ async function adminApi(browser: Browser) {
 test('Supporter extras: recap, export (CSV + printable PDF) and receipt photos, locked for everyone else', async ({ page, browser }) => {
   const { alice, bobCtx, tripUrl } = await tripWithTwo(page, browser);
   const tripPath = new URL(tripUrl).pathname;
-  await alice.getByRole('link', { name: /Add expense/ }).first().click();
+  await alice
+    .getByRole('link', { name: /Add expense/ })
+    .first()
+    .click();
   await alice.getByLabel('Amount').fill('48');
   await alice.getByLabel('What was it for?').fill('Seafood dinner');
   await alice.getByRole('button', { name: /^Save/ }).click();
@@ -64,14 +72,17 @@ test('Supporter extras: recap, export (CSV + printable PDF) and receipt photos, 
   await alice.goto(`${tripPath}/export`);
   await expect(alice.getByTestId('report')).toContainText('Seafood dinner');
   // Exercise the share path without sending anything outside the test browser.
-  await alice.evaluate(()=>{
-    Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});
-    Object.defineProperty(navigator,'share',{configurable:true,value:async(data:ShareData)=>{
-      document.body.dataset.shared=data.files?.[0]?.name;
-    }});
+  await alice.evaluate(() => {
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async (data: ShareData) => {
+        document.body.dataset.shared = data.files?.[0]?.name;
+      },
+    });
   });
-  await alice.getByRole('button',{name:'📄 Balances'}).click();
-  await expect(alice.locator('body')).toHaveAttribute('data-shared',/-balances\.csv$/);
+  await alice.getByRole('button', { name: '📄 Balances' }).click();
+  await expect(alice.locator('body')).toHaveAttribute('data-shared', /-balances\.csv$/);
   // Force the download fallback on platforms with a native share sheet.
   await alice.evaluate(() => Object.defineProperty(navigator, 'canShare', { value: () => false }));
   const [download] = await Promise.all([alice.waitForEvent('download'), alice.getByRole('button', { name: '📄 Expenses' }).click()]);
@@ -79,10 +90,10 @@ test('Supporter extras: recap, export (CSV + printable PDF) and receipt photos, 
   const csv = await (await download.createReadStream())!.toArray().then((c) => Buffer.concat(c).toString('utf8'));
   expect(csv).toContain('Seafood dinner,Food & drinks,48.00,SGD');
 
-  const [pdf] = await Promise.all([alice.waitForEvent('download'),alice.getByRole('button',{name:'Download PDF'}).click()]);
+  const [pdf] = await Promise.all([alice.waitForEvent('download'), alice.getByRole('button', { name: 'Download PDF' }).click()]);
   expect(pdf.suggestedFilename()).toMatch(/\.pdf$/);
-  const bytes=Buffer.concat(await (await pdf.createReadStream())!.toArray());
-  expect(bytes.subarray(0,5).toString()).toBe('%PDF-');
+  const bytes = Buffer.concat(await (await pdf.createReadStream())!.toArray());
+  expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
 
   // Receipt photo: made on the phone, shrunk, uploaded, then shown.
   await alice.goto(tripPath);
@@ -98,7 +109,9 @@ test('Supporter extras: recap, export (CSV + printable PDF) and receipt photos, 
     }
     return c.toDataURL('image/jpeg', 0.95).split(',')[1]!;
   });
-  await alice.getByLabel('Choose a receipt photo').setInputFiles({ name: 'receipt.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(photo, 'base64') });
+  await alice
+    .getByLabel('Choose a receipt photo')
+    .setInputFiles({ name: 'receipt.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(photo, 'base64') });
   const thumb = alice.getByTestId('receipt-thumb');
   await expect(thumb).toBeVisible();
   await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
@@ -111,34 +124,40 @@ test('Supporter extras: recap, export (CSV + printable PDF) and receipt photos, 
   await bobCtx.close();
 });
 
-test('Scan receipt on device and review before save', async ({page,browser})=>{
+test('Scan receipt on device and review before save', async ({ page, browser }) => {
   test.setTimeout(90000);
-  const { bobCtx } = await tripWithTwo(page,browser);
+  const { bobCtx } = await tripWithTwo(page, browser);
   const admin = await adminApi(browser);
   const me = await page.evaluate(async () => (await (await fetch('/api/v1/auth/me')).json()).user);
-  expect((await admin.call('POST','/admin/users/'+me.id+'/supporter',{action:'month'})).status).toBe(200);
+  expect((await admin.call('POST', '/admin/users/' + me.id + '/supporter', { action: 'month' })).status).toBe(200);
   await admin.close();
-  await page.getByRole('link',{name:/Add expense/}).first().click();
-  const photo = await page.evaluate(()=>{
-    const canvas=document.createElement('canvas');
-    canvas.width=900;canvas.height=460;
-    const ctx=canvas.getContext('2d')!;
-    ctx.fillStyle='white';ctx.fillRect(0,0,900,460);
-    ctx.fillStyle='black';ctx.font='44px Arial';
-    ['Sunset Cafe','2026-12-23','Dinner 30.00','Tea 10.00','TOTAL SGD 40.00'].forEach((s,i)=>ctx.fillText(s,50,70+i*75));
+  await page
+    .getByRole('link', { name: /Add expense/ })
+    .first()
+    .click();
+  const photo = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 900;
+    canvas.height = 460;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, 900, 460);
+    ctx.fillStyle = 'black';
+    ctx.font = '44px Arial';
+    ['Sunset Cafe', '2026-12-23', 'Dinner 30.00', 'Tea 10.00', 'TOTAL SGD 40.00'].forEach((s, i) => ctx.fillText(s, 50, 70 + i * 75));
     return canvas.toDataURL().split(',')[1]!;
   });
-  await page.getByLabel('Choose image').setInputFiles({name:'receipt.png',mimeType:'image/png',buffer:Buffer.from(photo,'base64')});
-  await expect(page.getByText('Review suggested fields')).toBeVisible({timeout:65000});
-  await expect(page.getByLabel('Amount',{exact:true})).toHaveValue('');
+  await page.getByLabel('Choose image').setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: Buffer.from(photo, 'base64') });
+  await expect(page.getByText('Review suggested fields')).toBeVisible({ timeout: 65000 });
+  await expect(page.getByLabel('Amount', { exact: true })).toHaveValue('');
   await page.getByText('Apply selected fields').click();
-  await expect(page.getByLabel('Amount',{exact:true})).toHaveValue('40.00');
+  await expect(page.getByLabel('Amount', { exact: true })).toHaveValue('40.00');
   await expect(page.getByLabel('What was it for?')).toHaveValue('Sunset Cafe');
-  await page.getByRole('button',{name:/Split by item/}).click();
+  await page.getByRole('button', { name: /Split by item/ }).click();
   await expect(page.getByLabel('Unit price')).toHaveCount(2);
-  await page.getByRole('button',{name:'Bob'}).last().click();
-  await page.getByRole('button',{name:'Apply item split'}).click();
-  await page.getByRole('button',{name:/^Save/}).click();
+  await page.getByRole('button', { name: 'Bob' }).last().click();
+  await page.getByRole('button', { name: 'Apply item split' }).click();
+  await page.getByRole('button', { name: /^Save/ }).click();
   await expect(page.getByTestId('trip-total')).toContainText('40.00');
   await bobCtx.close();
 });

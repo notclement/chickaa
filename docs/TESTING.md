@@ -1,6 +1,6 @@
 # Testing
 
-As of v1.0.0-rc.1: 146 core + 61 API + 13 web unit/integration tests, 36 end-to-end runs (18 tests × Android phone + desktop Chrome), plus a live exchange-rate check in CI.
+Run the current suites for counts. The browser projects cover desktop and emulated Android Chrome. Physical device verification is separate.
 
 ## Automated
 
@@ -68,3 +68,11 @@ Run on the staging URL after each phase. ✅ = pass.
 
 ### Desktop Chrome / Edge
 - [ ] Install icon in address bar; installed window opens without browser UI
+
+### v1.15 release checks
+- [ ] Compare camera and gallery OCR on a real iPhone and Android. Include difficult receipts, mixed languages, wrong totals, refunds and cancellations.
+- [ ] Verify a partial attachment failure leaves one expense and allows a photo-only retry.
+- [ ] Try an unassigned item, personal discount and shared tax. Confirm exact shares with uneven cents.
+- [ ] Confirm the budget survives reload on a second account and that clearing the target hides it.
+- [ ] Verify downloaded PDF pagination, CJK text, native CSV sharing and cancelled shares.
+- [ ] Check reminder wording for pending and sent transfers. Confirm nothing sends automatically.

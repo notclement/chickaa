@@ -95,10 +95,16 @@ Account → **💛 Support**. It's a small one-person project, so this is a bit 
 
 ## Supporter extras
 - **Trip recap** (trip screen → 📊): where the money went, who paid vs who used, day by day, and fun facts.
-- **Export** (trip screen → 📄): download the expenses or balances as a spreadsheet (CSV), or tap **Print / Save as PDF** for a one-page-style summary. On iPhone: Share → Print, then share the preview as a PDF.
+- **Export** (trip screen → 📄): download the expenses or balances as a spreadsheet (CSV), tap **Download PDF** for a paginated summary, or use **Print / Save as PDF**. On iPhone: Share → Print, then share the preview as a PDF.
 - **Receipt photos** (open an expense you added → 📷 Add receipt photo): attach a photo of the receipt to that expense, shrunk on your phone first. Everyone in the trip can see it. It doesn't read the receipt or create the expense for you.
 - Already a Supporter? **Account** shows your 💛 Supporter card; tap it to see your extras and where to find each one.
-- **Early access** to new features.
+- **Scan receipt** in Add or Edit expense. Choose a photo, review the suggested merchant, date, currency and amount, tick fields and tap **Apply selected fields**. Check the category and exchange rate. Only Save posts the expense. Selecting the attachment option shares a compressed copy with everyone on the trip.
+
+## Spending tools
+- **Split by item** in the expense form works for everyone. Enter each unit price, quantity and diners. For a personal discount add a discount row for those diners. Include shared charges and vouchers only once. Match the bill total before applying. The saved split records exact shares. Keep the photo if you need the original item list.
+- Tap **See all** on a trip to search descriptions, payers and notes. **More filters** includes date, payer and missing receipts. **Repeat expense** starts a fresh draft. A matching date, amount, currency and description triggers a warning.
+- Set a **Trip budget** in Settings or on creation. Clear it to remove the target. The trip shows spending against this amount.
+- Open **Settlement reminder** on an outstanding transfer to review, copy or share a message. Sending is up to you.
 
 Not a Supporter? The extras show a 💛 and take you to the Supporter page.
 

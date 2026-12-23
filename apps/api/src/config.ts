@@ -51,3 +51,10 @@ function validPayNow(v: string | undefined): string | undefined {
   console.warn('PAYNOW_QR_PAYLOAD is set but is not a valid PayNow QR payload; ignoring it');
   return undefined;
 }
+
+/** Only this deployment has custom domains. Keep all other installations single-origin. */
+export function requestOrigin(primary: string, host: string | undefined): string {
+  const sites = ['https://chickaa-sg.onrender.com', 'https://split.clement.sg', 'https://chickaa.sg'];
+  const candidate = 'https://' + host?.toLowerCase();
+  return sites.includes(primary) && sites.includes(candidate) ? candidate : primary;
+}

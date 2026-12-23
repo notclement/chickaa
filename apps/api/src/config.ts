@@ -54,7 +54,7 @@ function validPayNow(v: string | undefined): string | undefined {
 
 /** Only this deployment has custom domains. Keep all other installations single-origin. */
 export function requestOrigin(primary: string, host: string | undefined): string {
-  const sites = ['https://chickaa-sg.onrender.com', 'https://split.clement.sg', 'https://chickaa.sg'];
+  const sites = ['https://chickaa-sg.onrender.com', 'https://split.clement.sg', 'https://chickaa.com'];
   const candidate = 'https://' + host?.toLowerCase();
   return sites.includes(primary) && sites.includes(candidate) ? candidate : primary;
 }

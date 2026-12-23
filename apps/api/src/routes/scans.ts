@@ -16,16 +16,23 @@ const { scanAccounts: a, scanEvents: e, scanPool: p, users } = schema;
 const starter = 20,
   pack = 50;
 const enabled = () => !!process.env.DEEPSEEK_API_KEY?.trim();
-const amount = z.string().regex(/^\d{1,12}(\.\d{1,3})?$/);
+const amount = z.preprocess((v) => (typeof v === 'number' ? String(v) : v), z.string().regex(/^\d{1,12}(\.\d{1,3})?$/));
 const scan = z.object({
   description: z.string().trim().min(1).max(80),
-  date: z.iso.date().nullish(),
-  currency: z.enum(CURRENCY_CODES),
+  date: z.iso.date().nullish().catch(null),
+  currency: z.preprocess((v) => (typeof v === 'string' ? v.trim().toUpperCase() : v), z.enum(CURRENCY_CODES)),
   amount,
-  category: z.enum(EXPENSE_CATEGORIES),
+  category: z.enum(EXPENSE_CATEGORIES).catch('other'),
   lines: z.array(z.object({ name: z.string().min(1).max(80), amount })).max(80),
-  fees: z.array(z.union([amount, z.literal('')])).length(4),
-  charges: z.array(z.string().max(200)).max(12),
+  fees: z.preprocess(
+    (v) => (v == null || (Array.isArray(v) && v.length === 0) ? ['', '', '', ''] : v),
+    z.array(z.union([amount, z.literal(''), z.null().transform(() => '')])).length(4),
+  ),
+  charges: z
+    .array(z.string().max(200))
+    .max(12)
+    .nullish()
+    .transform((v) => v ?? []),
 });
 async function readPhoto(image: Buffer, mime: string, language: string) {
   const prompt =
@@ -33,12 +40,16 @@ async function readPhoto(image: Buffer, mime: string, language: string) {
     language +
     '. Preserve merchant name. Read printed or handwritten details. Schema: {"description":"merchant","date":"YYYY-MM-DD or null","currency":"ISO code","amount":"final total","category":"one of ' +
     EXPENSE_CATEGORIES.join(',') +
-    '","lines":[{"name":"item","amount":"line total"}],"fees":["added tax","added service","tip","discount"],"charges":["brief warnings or bundle details"]}. Monetary strings are unsigned digits with optional decimal point, no symbols. Use empty strings for missing fees. Never count included tax, bundle components or discounts twice. Exclude personal and payment identifiers. Do not guess. Keep warnings short.';
+    '","lines":[{"name":"item","amount":"line total"}],"fees":["added tax","added service","tip","discount"],"charges":["brief warnings or bundle details"]}. Monetary strings are unsigned digits with optional decimal point, no symbols. Always return exactly four fee slots. If no fees use "fees":["","","",""]. Use "charges":[] for no warnings. Never count included tax, bundle components or discounts twice. Exclude personal and payment identifiers. Do not guess. Keep warnings short.';
+  const key = process.env.DEEPSEEK_API_KEY?.trim()
+    .replace(/^Bearer\s+/i, '')
+    .replace(/^["']|["']$/g, '');
+  if (!key || !/^[\x21-\x7e]+$/.test(key)) throw Error('key-format');
   const response = await fetch('https://api.deepseek.com/chat/completions', {
     method: 'POST',
     redirect: 'error',
     signal: AbortSignal.timeout(45000),
-    headers: { Authorization: 'Bearer ' + process.env.DEEPSEEK_API_KEY?.trim(), 'Content-Type': 'application/json' },
+    headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: 'deepseek-flash',
       thinking: { type: 'disabled' },
@@ -59,7 +70,9 @@ async function readPhoto(image: Buffer, mime: string, language: string) {
   });
   if (!response.ok) throw Error('provider-' + response.status);
   const json = (await response.json()) as { choices: { message: { content: string } }[] };
-  const result = scan.parse(JSON.parse(json.choices[0]!.message.content));
+  const content = json.choices?.[0]?.message?.content;
+  if (!content?.trim()) throw Error('empty-response');
+  const result = scan.parse(JSON.parse(content.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '')));
   if (parseAmount(result.amount, result.currency) <= 0n) throw Error();
   for (const v of [...result.lines.map((r) => r.amount), ...result.fees]) if (v) parseAmount(v, result.currency);
   return { ...result, date: result.date ?? undefined };
@@ -75,25 +88,59 @@ async function balance(db: Db, id: string) {
 }
 export const scans = new Hono<Env>();
 // Run once per database, even if multiple instances boot together. Public reads never call the provider.
-const version = 'receipt-v1';
+const version = 'receipt-v2';
+let ready = !(process.env.NODE_ENV === 'production' && process.env.RENDER === 'true');
+const available = () => enabled() && ready;
+function failure(err: unknown) {
+  if (err instanceof z.ZodError) return 'format-' + String(err.issues[0]?.path[0] ?? 'receipt');
+  if (err instanceof SyntaxError) return 'invalid-json';
+  if (err instanceof Error) {
+    if (/^(provider-\d{3}|key-format|empty-response)$/.test(err.message)) return err.message;
+    if (err.name === 'TimeoutError') return 'timeout';
+    const code = (err.cause as { code?: string })?.code;
+    if (code && /^[A-Z_]{3,40}$/.test(code)) return 'connection-' + code;
+    if (err instanceof TypeError) return 'network';
+  }
+  return 'invalid-receipt';
+}
 export async function verifyReceiptReader(db: Db) {
   if (!enabled()) return;
   const checks = schema.scanCheck;
   const [claimed] = await db.insert(checks).values({ version, result: 'checking' }).onConflictDoNothing().returning();
-  if (!claimed) return;
+  if (!claimed) {
+    const [saved] = await db.select().from(checks).where(eq(checks.version, version));
+    ready = saved?.result === 'passed';
+    if (ready || !saved || Date.now() - saved.checkedAt.getTime() < 3600000) return;
+    const [retry] = await db
+      .update(checks)
+      .set({ result: 'checking', checkedAt: new Date() })
+      .where(
+        and(eq(checks.version, version), eq(checks.result, saved.result), lt(checks.checkedAt, new Date(Date.now() - 3600000))),
+      )
+      .returning();
+    if (!retry) return;
+  }
   let result = 'failed';
   try {
     const r = await readPhoto(Buffer.from(sampleReceipt, 'base64'), 'image/webp', 'English');
     result = r.currency === 'SGD' && parseAmount(r.amount, r.currency) === 850n && r.lines.length === 2 ? 'passed' : 'mismatch';
   } catch (err) {
-    if (err instanceof Error && /^provider-\d{3}$/.test(err.message)) result = err.message;
+    result = failure(err);
   }
+  ready = result === 'passed';
   await db.update(checks).set({ result, checkedAt: new Date() }).where(eq(checks.version, version));
 }
 scans.get('/availability', async (c) => {
   const [check] = await c.var.db.select().from(schema.scanCheck).where(eq(schema.scanCheck.version, version));
   c.header('Cache-Control', 'no-store');
-  return c.json({ enabled: enabled(), starter, pack, check: check?.result, checkedAt: check?.checkedAt });
+  return c.json({
+    enabled: available(),
+    configured: enabled(),
+    starter,
+    pack,
+    check: check?.result,
+    checkedAt: check?.checkedAt,
+  });
 });
 scans.use('*', requireAuth);
 scans.get('/', async (c) => {
@@ -104,7 +151,7 @@ scans.get('/', async (c) => {
     .where(eq(e.ownerId, id))
     .orderBy(desc(e.createdAt))
     .limit(12);
-  return c.json({ enabled: enabled(), balance: await balance(c.var.db, id), history, starter, pack });
+  return c.json({ enabled: available(), balance: await balance(c.var.db, id), history, starter, pack });
 });
 scans.get('/trip/:id', async (c) => {
   const db = c.var.db,
@@ -118,7 +165,7 @@ scans.get('/trip/:id', async (c) => {
       ? Math.min(allowance, await balance(db, trip.createdBy))
       : 0;
   return c.json({
-    enabled: enabled(),
+    enabled: available(),
     balance: await balance(db, me.id),
     shared,
     allowance: role === 'owner' ? allowance : undefined,
@@ -192,7 +239,7 @@ scans.post('/trip/:id', async (c) => {
   const me = currentUser(c),
     db = c.var.db,
     tripId = uuidParam(c, 'id');
-  if (!enabled()) throw new HttpError(503, 'UNAVAILABLE', 'Cloud scanning is unavailable.');
+  if (!available()) throw new HttpError(503, 'UNAVAILABLE', 'Cloud scanning is unavailable.');
   if (c.req.header('X-Scan-Consent') !== 'deepseek') throw forbidden('Confirm sending this image first.');
   const id = z.uuid().safeParse(c.req.header('X-Scan-ID'));
   if (!id.success) throw new HttpError(400, 'VALIDATION', 'Invalid scan ID');

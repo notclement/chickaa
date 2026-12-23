@@ -23,7 +23,7 @@ Choose an end date in Quick entry and opt into server scheduling for up to 90 mo
 
 ## 1.24 · Optional DeepSeek receipt review
 
-Keep DEEPSEEK_API_KEY in the API service environment. The first production startup on Render with a configured key runs one synthetic cafe receipt through the same DeepSeek Flash reader. GET /api/v1/scans/availability reports the stored check and timestamp. A pass requires two items and SGD 8.50. This is a release check, not continuous monitoring.
+Keep DEEPSEEK_API_KEY in the API service environment. The first production startup on Render with a configured key runs a synthetic cafe receipt through the same DeepSeek Flash reader. Cloud scans and pack requests stay hidden until the check passes. A failed check can retry on a later startup after one hour. GET /api/v1/scans/availability reports the stored check and timestamp. A pass requires two items and SGD 8.50. This is a release check, not continuous monitoring.
 
 Only the optional cloud action sends a compressed photo to DeepSeek after confirmation. Crop private information first. Check translated items, category, dates, totals and charges before saving. Attaching a photo for trip members is a separate choice. ChickAA stores credit activity separately from receipt attachments. Failed reads return the credit. A successful read costs one credit even if discarded.
 

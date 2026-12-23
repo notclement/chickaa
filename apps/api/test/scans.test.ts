@@ -14,15 +14,14 @@ describe.skipIf(!TEST_DB_URL)('DeepSeek scan credits', () => {
     vi.stubEnv('DEEPSEEK_API_KEY', 'test-only');
     const json = {
       description: 'Sunrise',
-      amount: '8.50',
+      amount: 8.5,
       currency: 'SGD',
       category: 'food',
       lines: [
         { name: 'Tea', amount: '2.50' },
         { name: 'Sandwich', amount: '6.00' },
       ],
-      fees: ['', '', '', ''],
-      charges: [],
+      fees: [],
     };
     const ai = vi.fn(async () => Response.json({ choices: [{ message: { content: JSON.stringify(json) } }] }));
     vi.stubGlobal('fetch', ai);

@@ -96,3 +96,29 @@ test('Supporter extras: recap, export (CSV + printable PDF) and receipt photos, 
   await expect(bob.getByTestId('receipt-thumb')).toBeVisible();
   await bobCtx.close();
 });
+
+test('Scan receipt on device and review before save', async ({page,browser})=>{
+  test.setTimeout(90000);
+  const { bobCtx } = await tripWithTwo(page,browser);
+  const admin = await adminApi(browser);
+  const me = await page.evaluate(async () => (await (await fetch('/api/v1/auth/me')).json()).user);
+  expect((await admin.call('POST','/admin/users/'+me.id+'/supporter',{action:'month'})).status).toBe(200);
+  await admin.close();
+  await page.getByRole('link',{name:/Add expense/}).first().click();
+  const photo = await page.evaluate(()=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=900;canvas.height=460;
+    const ctx=canvas.getContext('2d')!;
+    ctx.fillStyle='white';ctx.fillRect(0,0,900,460);
+    ctx.fillStyle='black';ctx.font='44px Arial';
+    ['Sunset Cafe','2026-12-23','Dinner 30.00','Tea 10.00','TOTAL SGD 40.00'].forEach((s,i)=>ctx.fillText(s,50,70+i*75));
+    return canvas.toDataURL().split(',')[1]!;
+  });
+  await page.getByLabel('Choose image').setInputFiles({name:'receipt.png',mimeType:'image/png',buffer:Buffer.from(photo,'base64')});
+  await expect(page.getByText('Review suggested fields')).toBeVisible({timeout:65000});
+  await expect(page.getByLabel('Amount',{exact:true})).toHaveValue('');
+  await page.getByText('Apply selected fields').click();
+  await expect(page.getByLabel('Amount',{exact:true})).toHaveValue('40.00');
+  await expect(page.getByLabel('What was it for?')).toHaveValue('Sunset Cafe');
+  await bobCtx.close();
+});

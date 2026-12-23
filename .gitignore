@@ -9,3 +9,5 @@ test-results/
 *.tsbuildinfo
 .DS_Store
 apps/api/migrations/
+
+apps/web/public/ocr/

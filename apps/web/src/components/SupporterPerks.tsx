@@ -26,9 +26,9 @@ const PERKS: { emoji: string; title: string; detail: string; how: string }[] = [
   },
   {
     emoji: '✨',
-    title: 'Early access',
-    detail: 'New features open to you first, before everyone else.',
-    how: 'New features will show up for you first.',
+    title: 'Early access · Scan receipts',
+    detail: 'Read a receipt on your device and review the suggested expense details.',
+    how: 'Add or edit an expense → Scan receipt. Select the fields to apply, then review and save.',
   },
 ];
 

@@ -15,6 +15,10 @@ import {
   type SplitInput,
 } from '@chickaa/core';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { ReceiptScan } from '../components/ReceiptScan.tsx';
+import { canUseFeature } from '../lib/supporter.ts';
+import { compressReceipt } from '../lib/compressImage.ts';
+import { useFreshMe } from '../auth/useFreshMe.ts';
 import { useNavigate, useParams } from 'react-router';
 import { api, ApiRequestError, errorMessage, post } from '../api/client.ts';
 import { useMe } from '../auth/AuthContext.tsx';
@@ -200,6 +204,9 @@ function ExpenseFormLoader({ tripId, existing }: { tripId: string; existing?: Ex
 function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense }) {
   const me = useMe();
   const navigate = useNavigate();
+  useFreshMe();
+  const [attachment,setAttachment] = useState<File>();
+  const [savedId,setSavedId] = useState<string>();
   const [clientId] = useState(() => crypto.randomUUID());
   const initial = useMemo(() => initialState(trip, me.id, existing), [trip, me.id, existing]);
   const [f, setF] = useState<FormState>(initial);
@@ -214,7 +221,7 @@ function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense 
   const base = trip.baseCurrency;
   const foreign = f.currency !== base;
   const dirty = JSON.stringify(f) !== JSON.stringify(initial);
-  useUnsavedChanges(dirty && !busy);
+  useUnsavedChanges((dirty || !!attachment) && !busy);
 
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setF((s) => ({ ...s, [k]: v }));
   const setIn = <K extends 'payerAmounts' | 'exact' | 'percents' | 'included' | 'shares'>(k: K, uid: string, v: FormState[K][string]) =>
@@ -271,14 +278,25 @@ function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense 
     setBusy(true);
     try {
       const req = toRequest(f, trip.members, suggestion, base, rateSuspicious && rateConfirmed);
+      let saved: Expense;
       if (existing) {
-        await api<Expense>(`/expenses/${existing.id}`, { method: 'PUT', json: { ...req, version: existing.version } });
+        saved = await api<Expense>(`/expenses/${existing.id}`, { method: 'PUT', json: { ...req, version: existing.version } });
       } else {
-        await post<Expense>(`/trips/${trip.id}/expenses`, { ...req, clientId });
+        saved = await post<Expense>(`/trips/${trip.id}/expenses`, { ...req, clientId });
         try {
           localStorage.setItem(lastCurrencyKey(trip.id), f.currency);
         } catch {
           /* ignore */
+        }
+      }
+      if (attachment) {
+        try {
+          const image = await compressReceipt(attachment);
+          await api('/expenses/' + saved.id + '/receipt', {method:'PUT',body:image,headers:{'Content-Type':image.type}});
+        } catch {
+          setSavedId(saved.id);
+          setBusy(false);
+          return;
         }
       }
       navigate(`/trips/${trip.id}`, { replace: true });
@@ -296,12 +314,25 @@ function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense 
     }
   };
 
+  if (savedId) return <Card>
+    <p>Expense saved. The photo upload failed. Open the expense to add just the photo.</p>
+    <Button onClick={()=>navigate('/expenses/'+savedId,{replace:true})}>Open saved expense</Button>
+  </Card>;
   const totalMinor = pv.total ?? null;
   const shareOf = (uid: string) => (pv.ok ? pv.built.splits.find((s) => s.userId === uid) : undefined);
 
   return (
     <>
       <ScreenTitle title={existing ? 'Edit expense' : 'Add expense'} subtitle={trip.name} back={existing ? `/expenses/${existing.id}` : `/trips/${trip.id}`} />
+      {!busy && canUseFeature('receiptScan',me) && <ReceiptScan current={f} hasPhoto={!!existing?.receiptVersion} onApply={(r,photo)=>{
+        setAttachment(photo);
+        setRateConfirmed(false);
+        setF(old=>({...old, amount:r.amount ?? old.amount, description:r.description ?? old.description,
+          category: r.description && !old.categoryPicked ? suggestCategory(r.description) ?? old.category : old.category,
+          date:r.date ?? old.date,currency:r.currency ?? old.currency,
+          ...(r.currency && r.currency !== old.currency ? {rateMode:'auto' as const,manualRate:''} : {})}));
+      }}/>}
+      {attachment && <Button variant="ghost" type="button" onClick={()=>setAttachment(undefined)}>Remove pending photo</Button>}
       <form onSubmit={submit} className="space-y-4" noValidate>
         <Card>
           <div className="grid grid-cols-[1fr_auto] gap-3">
